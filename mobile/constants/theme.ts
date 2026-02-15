@@ -10,12 +10,12 @@ const tintColorDark = '#fff';
 
 export const Colors = {
   light: {
-    text: '#11181C',
-    background: '#fff',
-    tint: tintColorLight,
+    text: '#000000',
+    background: '#FFFEFA',
+    tint: '#000000',
     icon: '#687076',
     tabIconDefault: '#687076',
-    tabIconSelected: tintColorLight,
+    tabIconSelected: '#000000',
   },
   dark: {
     text: '#ECEDEE',
