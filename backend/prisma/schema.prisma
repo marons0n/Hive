@@ -10,7 +10,6 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 model User {
@@ -20,8 +19,8 @@ model User {
   firstName         String
   lastName          String
   university        String
-  graduationYear    Int?
-  phoneNumber       String?
+  graduationYear    Int
+  phoneNumber       String
   profilePictureUrl String?
   bio               String?
   rating            Decimal   @default(0) @db.Decimal(3, 2)
