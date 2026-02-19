@@ -1,279 +1,302 @@
-import React, { useState } from 'react';
-import {
-    StyleSheet,
-    Text,
-    View,
-    TextInput,
-    TouchableOpacity,
-    SafeAreaView,
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    Image,
-} from 'react-native';
-import { Stack, useRouter } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, StyleSheet, TouchableOpacity, Text, Animated, Dimensions, TextInput, Image } from 'react-native';
+import { Colors } from '@/constants/theme';
+import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import Animated, {
-    FadeIn,
-    FadeOut,
-    SlideInRight,
-    SlideOutLeft,
-    SlideInDown,
-    SlideOutDown
-} from 'react-native-reanimated';
 
-type AuthMode = 'landing' | 'signup' | 'signin';
-type SignupStep = 1 | 2 | 3 | 4;
+const { width, height } = Dimensions.get('window');
+const SHEET_HEIGHT = height * 0.65;
+const CONTENT_WIDTH = width - 48;
 
-export default function SplashScreen() {
+function BottomSheet({ isOpen, children, onClose }: { isOpen: boolean, children: React.ReactNode, onClose?: () => void }) {
+    const slideAnim = useRef(new Animated.Value(SHEET_HEIGHT)).current;
+
+    useEffect(() => {
+        Animated.timing(slideAnim, {
+            toValue: isOpen ? 0 : SHEET_HEIGHT,
+            duration: 300,
+            useNativeDriver: true,
+        }).start();
+    }, [isOpen]);
+
+    return (
+        <Animated.View
+            style={[
+                styles.bottomSheet,
+                { transform: [{ translateY: slideAnim }] }
+            ]}
+        >
+            {children}
+        </Animated.View>
+    );
+}
+
+function SignUpSheet({ isOpen, onClose }: { isOpen: boolean, onClose: () => void }) {
+    const [step, setStep] = useState(1);
     const router = useRouter();
-    const [mode, setMode] = useState<AuthMode>('landing');
-    const [signupStep, setSignupStep] = useState<SignupStep>(1);
+    const slideAnim = useRef(new Animated.Value(0)).current;
 
     // Form State
     const [isStudent, setIsStudent] = useState<boolean | null>(null);
-    const [university, setUniversity] = useState<string>('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
+    const [errors, setErrors] = useState<{ [key: string]: string }>({});
 
-    const handleSignUpStart = () => {
-        setMode('signup');
-        setSignupStep(1);
+    // Reset when closed
+    useEffect(() => {
+        if (!isOpen) {
+            setStep(1);
+            slideAnim.setValue(0);
+            setIsStudent(null);
+            setEmail('');
+            setPassword('');
+            setConfirmPassword('');
+            setErrors({});
+        }
+    }, [isOpen]);
+
+    // Animate to the current step
+    useEffect(() => {
+        Animated.timing(slideAnim, {
+            toValue: -1 * (step - 1) * CONTENT_WIDTH,
+            duration: 300,
+            useNativeDriver: true,
+        }).start();
+    }, [step]);
+
+    const validateStep = (currentStep: number) => {
+        const newErrors: { [key: string]: string } = {};
+        let isValid = true;
+
+        if (currentStep === 1) {
+            if (isStudent === null) {
+                // newErrors.student = "Please select an option";
+                // isValid = false;
+            }
+        } else if (currentStep === 2) {
+            if (!email.trim().endsWith('@lehigh.edu')) {
+                newErrors.email = "must end in @lehigh.edu";
+                isValid = false;
+            }
+        } else if (currentStep === 3) {
+            if (password.length < 7) {
+                newErrors.password = "must be 7 character minimum";
+                isValid = false;
+            }
+            if (password !== confirmPassword) {
+                newErrors.confirmPassword = "passwords must match";
+                isValid = false;
+            }
+        }
+
+        setErrors(newErrors);
+        return isValid;
     };
 
-    const handleSignInStart = () => {
-        setMode('signin');
+    const handleContinue = () => {
+        if (validateStep(step)) {
+            if (step < 4) {
+                setStep(step + 1);
+            } else {
+                router.replace('/(tabs)/home');
+            }
+        }
     };
 
-    const renderLanding = () => (
-        <Animated.View
-            entering={FadeIn}
-            style={styles.landingContainer}
-        >
-            <TouchableOpacity style={styles.primaryButton} onPress={handleSignUpStart}>
-                <Text style={styles.primaryButtonText}>Sign Up</Text>
-            </TouchableOpacity>
+    const handleBack = () => {
+        if (step > 1) {
+            setStep(step - 1);
+        } else {
+            onClose();
+        }
+    };
 
-            <TouchableOpacity style={styles.secondaryButton} onPress={handleSignInStart}>
-                <Text style={styles.secondaryButtonText}>I have an account</Text>
-            </TouchableOpacity>
-        </Animated.View>
-    );
+    const getButtonText = () => {
+        if (step === 3) return "Set password";
+        if (step === 4) return "Get started";
+        return "Continue";
+    };
 
-    const renderSignUpStep1 = () => (
-        <Animated.View
-            entering={SlideInRight}
-            exiting={SlideOutLeft}
-            style={styles.formContainer}
-        >
-            <Text style={styles.stepTitle}>Create an Account</Text>
-            <View style={styles.divider} />
+    return (
+        <BottomSheet isOpen={isOpen} onClose={onClose}>
+            <View style={styles.sheetContent}>
+                {/* Header */}
+                <View style={styles.header}>
+                    <TouchableOpacity onPress={handleBack} style={styles.backButton}>
+                        <Ionicons name="chevron-back" size={24} color="black" />
+                    </TouchableOpacity>
+                    <Text style={styles.createAccountTitle}>Create an Account</Text>
+                </View>
+                <View style={styles.separator} />
 
-            <Text style={styles.stepIndicator}>Step 1.</Text>
-            <Text style={styles.questionText}>Are you a student?</Text>
+                <View style={{ width: CONTENT_WIDTH, overflow: 'hidden', flex: 1 }}>
+                    <Animated.View
+                        style={{
+                            flexDirection: 'row',
+                            width: CONTENT_WIDTH * 4,
+                            transform: [{ translateX: slideAnim }],
+                            flex: 1,
+                        }}
+                    >
+                        {/* Step 1 */}
+                        <View style={{ width: CONTENT_WIDTH, paddingHorizontal: 4 }}>
+                            <Text style={styles.stepTitle}>Step 1.</Text>
+                            <Text style={styles.stepSubtitle}>Are you a student?</Text>
 
-            <View style={styles.yesNoContainer}>
-                <TouchableOpacity
-                    style={[styles.optionButton, isStudent === true && styles.optionButtonSelected]}
-                    onPress={() => setIsStudent(true)}
-                >
-                    <Text style={[styles.optionText, isStudent === true && styles.optionTextSelected]}>Yes</Text>
-                </TouchableOpacity>
+                            <View style={styles.yesNoContainer}>
+                                <TouchableOpacity
+                                    style={[styles.yesNoButton, isStudent === true && styles.yesNoButtonSelected]}
+                                    onPress={() => setIsStudent(true)}
+                                >
+                                    <Text style={[styles.yesNoText, isStudent === true && styles.yesNoTextSelected]}>Yes</Text>
+                                </TouchableOpacity>
+                                <TouchableOpacity
+                                    style={[styles.yesNoButton, isStudent === false && styles.yesNoButtonSelected]}
+                                    onPress={() => setIsStudent(false)}
+                                >
+                                    <Text style={[styles.yesNoText, isStudent === false && styles.yesNoTextSelected]}>No</Text>
+                                </TouchableOpacity>
+                            </View>
+                        </View>
 
-                <TouchableOpacity
-                    style={[styles.optionButton, isStudent === false && styles.optionButtonSelected]}
-                    onPress={() => setIsStudent(false)}
-                >
-                    <Text style={[styles.optionText, isStudent === false && styles.optionTextSelected]}>No</Text>
+                        {/* Step 2 */}
+                        <View style={{ width: CONTENT_WIDTH, paddingHorizontal: 4 }}>
+                            <Text style={styles.stepTitle}>Step 2.</Text>
+                            <Text style={styles.stepSubtitle}>Choose your organization</Text>
+
+                            <TouchableOpacity style={styles.orgButton}>
+                                <Text style={styles.orgButtonText}>Lehigh University</Text>
+                            </TouchableOpacity>
+
+                            <Text style={[styles.stepSubtitle, { marginTop: 24 }]}>Enter your Lehigh email</Text>
+                            <TextInput
+                                style={styles.input}
+                                placeholder="abc123@lehigh.edu"
+                                placeholderTextColor="#ccc"
+                                value={email}
+                                onChangeText={setEmail}
+                                autoCapitalize="none"
+                                keyboardType="email-address"
+                            />
+                            {errors.email ? (
+                                <Text style={styles.errorText}>{errors.email}</Text>
+                            ) : (
+                                <Text style={styles.inputHelper}>must end in @lehigh.edu</Text>
+                            )}
+                        </View>
+
+                        {/* Step 3 */}
+                        <View style={{ width: CONTENT_WIDTH, paddingHorizontal: 4 }}>
+                            <Text style={styles.stepTitle}>Step 3.</Text>
+                            <Text style={styles.stepSubtitle}>Choose a password</Text>
+
+                            <TextInput
+                                style={styles.input}
+                                placeholder="Choose a password"
+                                placeholderTextColor="#ccc"
+                                value={password}
+                                onChangeText={setPassword}
+                                secureTextEntry
+                            />
+                            {errors.password ? (
+                                <Text style={styles.errorText}>{errors.password}</Text>
+                            ) : (
+                                <Text style={styles.inputHelperRed}>must be 7 character minimum</Text>
+                            )}
+
+
+                            <Text style={[styles.stepSubtitle, { marginTop: 24 }]}>Confirm your password</Text>
+                            <TextInput
+                                style={styles.input}
+                                placeholder="Confirm your password"
+                                placeholderTextColor="#ccc"
+                                value={confirmPassword}
+                                onChangeText={setConfirmPassword}
+                                secureTextEntry
+                            />
+                            {errors.confirmPassword && <Text style={styles.errorText}>{errors.confirmPassword}</Text>}
+                        </View>
+
+                        {/* Step 4 */}
+                        <View style={{ width: CONTENT_WIDTH, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' }}>
+                            <View style={{ alignItems: 'center', marginTop: 40 }}>
+                                <Text style={{ fontSize: 80 }}>✔️</Text>
+                                <Text style={styles.welcomeText}>Welcome to Hive!</Text>
+                            </View>
+                        </View>
+                    </Animated.View>
+                </View>
+
+                <TouchableOpacity style={styles.continueButton} onPress={handleContinue} activeOpacity={0.8}>
+                    <Text style={styles.continueButtonText}>{getButtonText()}</Text>
                 </TouchableOpacity>
             </View>
-
-            {isStudent !== null && (
-                <TouchableOpacity style={styles.continueButton} onPress={() => setSignupStep(2)}>
-                    <Text style={styles.continueButtonText}>Continue</Text>
-                </TouchableOpacity>
-            )}
-        </Animated.View>
+        </BottomSheet>
     );
+}
 
-    const renderSignUpStep2 = () => (
-        <Animated.View
-            entering={SlideInRight}
-            exiting={SlideOutLeft}
-            style={styles.formContainer}
-        >
-            <Text style={styles.stepTitle}>Create an Account</Text>
-            <View style={styles.divider} />
-
-            <Text style={styles.stepIndicator}>Step 2.</Text>
-            <Text style={styles.questionText}>Choose your organization</Text>
-
-            <TouchableOpacity style={styles.dropdownButton}>
-                <Text style={styles.dropdownText}>{university || 'Lehigh University'}</Text>
-                <Ionicons name="chevron-down" size={20} color="#007AFF" />
-            </TouchableOpacity>
-
-            <Text style={[styles.questionText, { marginTop: 20 }]}>Enter your Lehigh email</Text>
-            <Text style={styles.subLabel}>must end in @lehigh.edu</Text>
-
-            <TextInput
-                style={styles.input}
-                placeholder="abc123@lehigh.edu"
-                value={email}
-                onChangeText={setEmail}
-                autoCapitalize="none"
-                keyboardType="email-address"
-            />
-
-            <TouchableOpacity
-                style={styles.continueButton}
-                onPress={() => setSignupStep(3)}
-            >
-                <Text style={styles.continueButtonText}>Continue</Text>
-            </TouchableOpacity>
-        </Animated.View>
-    );
-
-    const renderSignUpStep3 = () => (
-        <Animated.View
-            entering={SlideInRight}
-            exiting={SlideOutLeft}
-            style={styles.formContainer}
-        >
-            <Text style={styles.stepTitle}>Create an Account</Text>
-            <View style={styles.divider} />
-
-            <Text style={styles.stepIndicator}>Step 3.</Text>
-
-            <Text style={styles.questionText}>Choose a password</Text>
-            <TextInput
-                style={styles.input}
-                placeholder="Choose a password"
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry
-            />
-            <Text style={styles.errorText}>must be 7 character minimum</Text>
-
-            <Text style={styles.questionText}>Confirm your password</Text>
-            <TextInput
-                style={styles.input}
-                placeholder="Confirm your password"
-                value={confirmPassword}
-                onChangeText={setConfirmPassword}
-                secureTextEntry
-            />
-            <Text style={styles.errorText}>passwords must match</Text>
-
-            <TouchableOpacity
-                style={styles.continueButton}
-                onPress={() => setSignupStep(4)}
-            >
-                <Text style={styles.continueButtonText}>Set password</Text>
-            </TouchableOpacity>
-        </Animated.View>
-    );
-
-    const renderSignUpSuccess = () => (
-        <Animated.View
-            entering={SlideInRight}
-            style={[styles.formContainer, { justifyContent: 'center', alignItems: 'center' }]}
-        >
-            <Text style={styles.stepTitle}>Create an Account</Text>
-            <View style={[styles.divider, { width: '100%' }]} />
-
-            <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-                <Ionicons name="checkmark-sharp" size={80} color="black" />
-                <Text style={styles.welcomeText}>Welcome to Hive!</Text>
+function LoginSheet({ isOpen, onClose }: { isOpen: boolean, onClose: () => void }) {
+    return (
+        <BottomSheet isOpen={isOpen} onClose={onClose}>
+            <View style={styles.sheetContent}>
+                <Text style={styles.sheetTitle}>Welcome Back</Text>
+                <Text style={styles.sheetText}>Please log in to continue.</Text>
             </View>
-
-            <TouchableOpacity
-                style={[styles.continueButton, { width: '100%' }]}
-                onPress={() => router.replace('/(tabs)/home')}
-            >
-                <Text style={styles.continueButtonText}>Get started</Text>
-            </TouchableOpacity>
-        </Animated.View>
+        </BottomSheet>
     );
+}
 
-    const renderSignIn = () => (
-        <Animated.View
-            entering={SlideInRight}
-            exiting={SlideOutLeft}
-            style={styles.formContainer}
-        >
-            <Text style={styles.stepTitle}>Sign in existing account</Text>
-            <View style={styles.divider} />
+export default function SplashScreen() {
+    const [activeSheet, setActiveSheet] = useState<'signup' | 'login' | null>(null);
+    const logoAnim = useRef(new Animated.Value(0)).current;
 
-            <Text style={styles.questionText}>Enter your email</Text>
-            <TextInput
-                style={styles.input}
-                placeholder="Enter your email"
-                value={email}
-                onChangeText={setEmail}
-                autoCapitalize="none"
-                keyboardType="email-address"
-            />
+    useEffect(() => {
+        Animated.timing(logoAnim, {
+            toValue: activeSheet ? 1 : 0,
+            duration: 300,
+            useNativeDriver: true,
+        }).start();
+    }, [activeSheet]);
 
-            <Text style={styles.questionText}>Enter your password</Text>
-            <TextInput
-                style={styles.input}
-                placeholder="Enter your password"
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry
-            />
+    const logoTranslateY = logoAnim.interpolate({
+        inputRange: [0, 1],
+        outputRange: [0, -height * 0.2] // Adjust this value as needed to clear the sheet
+    });
 
-            <TouchableOpacity
-                style={[styles.continueButton, { marginTop: 40 }]}
-                onPress={() => router.replace('/(tabs)/home')}
-            >
-                <Text style={styles.continueButtonText}>Sign in</Text>
-            </TouchableOpacity>
-        </Animated.View>
-    );
+    const openSignUp = () => setActiveSheet('signup');
+    const openLogin = () => setActiveSheet('login');
+    const closeSheet = () => setActiveSheet(null);
 
     return (
         <View style={styles.container}>
-            <Stack.Screen options={{ headerShown: false }} />
-            <StatusBar style="light" />
-
-            <KeyboardAvoidingView
-                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                style={styles.keyboardView}
+            <Animated.View
+                style={[
+                    styles.logoContainer,
+                    { transform: [{ translateY: logoTranslateY }] }
+                ]}
             >
-                <ScrollView contentContainerStyle={styles.scrollContent} scrollEnabled={false}>
+                <Image
+                    source={require('@/assets/images/primary-black.png')}
+                    style={styles.logo}
+                    resizeMode="contain"
+                />
+            </Animated.View>
 
-                    {/* Header Section */}
-                    {/* We need some top padding if we removed SafeAreaView */}
-                    <SafeAreaView style={styles.safeAreaTop}>
-                        <View style={[styles.header, mode !== 'landing' && styles.headerCollapsed]}>
-                            <Image
-                                source={require('@/assets/images/primary-black.png')}
-                                style={styles.logoImage}
-                                resizeMode="contain"
-                            />
-                            <Text style={styles.tagline}>Student Marketplace</Text>
-                        </View>
-                    </SafeAreaView>
+            <View style={styles.buttonContainer}>
+                {/* Button 1 */}
+                <TouchableOpacity style={styles.button} onPress={openSignUp} activeOpacity={0.8}>
+                    <Text style={styles.buttonText}>Sign Up</Text>
+                </TouchableOpacity>
 
-                    {/* Content Section */}
-                    <View style={styles.contentWrapper}>
-                        {mode === 'landing' ? renderLanding() : (
-                            <View style={styles.whiteSheet}>
-                                {mode === 'signup' && signupStep === 1 && renderSignUpStep1()}
-                                {mode === 'signup' && signupStep === 2 && renderSignUpStep2()}
-                                {mode === 'signup' && signupStep === 3 && renderSignUpStep3()}
-                                {mode === 'signup' && signupStep === 4 && renderSignUpSuccess()}
-                                {mode === 'signin' && renderSignIn()}
-                            </View>
-                        )}
-                    </View>
+                {/* Button 2 */}
+                <TouchableOpacity style={styles.textButton} onPress={openLogin} activeOpacity={0.8}>
+                    <Text style={styles.textButtonText}>I have an account</Text>
+                </TouchableOpacity>
+            </View>
 
-                </ScrollView>
-            </KeyboardAvoidingView>
+            <SignUpSheet isOpen={activeSheet === 'signup'} onClose={closeSheet} />
+            <LoginSheet isOpen={activeSheet === 'login'} onClose={closeSheet} />
         </View>
     );
 }
@@ -281,147 +304,96 @@ export default function SplashScreen() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#FDB913',
-    },
-    keyboardView: {
-        flex: 1,
-    },
-    scrollContent: {
-        flexGrow: 1,
-    },
-    safeAreaTop: {
-        backgroundColor: 'transparent',
-        width: '100%',
-        alignItems: 'center',
-    },
-    header: {
-        alignItems: 'center',
-        paddingTop: 80,
-        paddingBottom: 40,
-        height: '45%',
-        justifyContent: 'center',
-    },
-    headerCollapsed: {
-        height: 'auto',
-        marginTop: -250,
-        paddingTop: 20,
-        paddingBottom: 90,
-        flex: 0,
-    },
-    logoImage: {
-        marginTop: 300,
-        width: 300,
-        height: 120,
-        marginBottom: 0,
-    },
-    tagline: {
-        fontSize: 18,
-        marginTop: 10,
-        color: '#1a1a1a',
-        fontWeight: '500',
-    },
-    contentWrapper: {
-        flex: 1,
+        backgroundColor: Colors.light.amber,
         justifyContent: 'flex-end',
-    },
-    whiteSheet: {
-        backgroundColor: 'white',
-        borderTopLeftRadius: 30,
-        borderTopRightRadius: 30,
-        paddingHorizontal: 24,
-        paddingTop: 32,
+        alignItems: 'center',
         paddingBottom: 80,
-        flex: 1,
     },
-    landingContainer: {
+    logoContainer: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 200,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    logo: {
+        width: 250,
+        height: 100,
+    },
+    buttonContainer: {
+        width: '100%',
         paddingHorizontal: 40,
-        paddingBottom: 60,
-        alignItems: 'center',
-        width: '100%',
+        gap: 16,
+        zIndex: 1,
+        marginBottom: 20,
     },
-    primaryButton: {
-        backgroundColor: '#826518',
-        paddingVertical: 16,
+    button: {
+        backgroundColor: Colors.light.darkButton,
+        paddingVertical: 18,
         borderRadius: 30,
-        width: '100%',
         alignItems: 'center',
-        marginBottom: 16,
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.1,
         shadowRadius: 4,
-        elevation: 2,
+        elevation: 3,
     },
-    primaryButtonText: {
+    buttonText: {
         color: 'white',
         fontSize: 18,
         fontWeight: '600',
+        letterSpacing: 0.5,
     },
-    secondaryButton: {
-        paddingVertical: 12,
+    textButton: {
+        alignItems: 'center',
+        paddingVertical: 10,
     },
-    secondaryButtonText: {
-        color: 'white',
+    textButtonText: {
+        color: 'rgba(255,255,255,0.8)',
         fontSize: 16,
-        fontWeight: '500',
     },
-    formContainer: {
+    bottomSheet: {
+        position: 'absolute',
+        bottom: 0,
+        left: 0,
+        right: 0,
+        height: '65%',
+        backgroundColor: 'white',
+        borderTopLeftRadius: 30,
+        borderTopRightRadius: 30,
+        padding: 24,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: -4 },
+        shadowOpacity: 0.25,
+        shadowRadius: 8,
+        elevation: 5,
+        zIndex: 10,
+    },
+    sheetContent: {
         flex: 1,
-    },
-    stepTitle: {
-        fontSize: 20,
-        fontWeight: '600',
-        marginBottom: 12,
-        color: '#000',
-    },
-    divider: {
-        height: 1,
-        backgroundColor: '#E0E0E0',
-        marginBottom: 20,
+        alignItems: 'center',
         width: '100%',
     },
-    stepIndicator: {
-        fontSize: 22,
+    sheetTitle: {
+        fontSize: 24,
         fontWeight: 'bold',
         marginBottom: 8,
-        color: '#000',
+        color: '#1a1a1a',
     },
-    questionText: {
-        fontSize: 18,
-        fontWeight: '600',
-        marginBottom: 12,
-        color: '#000',
-    },
-    yesNoContainer: {
-        flexDirection: 'row',
-        gap: 16,
-        marginTop: 10,
-    },
-    optionButton: {
-        backgroundColor: '#EAAA00',
-        paddingVertical: 12,
-        paddingHorizontal: 24,
-        borderRadius: 25,
-        minWidth: 80,
-        alignItems: 'center',
-    },
-    optionButtonSelected: {
-        backgroundColor: '#CD9600',
-        borderWidth: 2,
-        borderColor: '#8B6B28',
-    },
-    optionText: {
-        color: 'white',
-        fontWeight: 'bold',
+    sheetText: {
         fontSize: 16,
-    },
-    optionTextSelected: {
-        color: 'white',
+        color: '#666',
+        textAlign: 'center',
+        marginBottom: 32,
     },
     continueButton: {
-        backgroundColor: '#FDB913',
+        backgroundColor: Colors.light.amber,
         paddingVertical: 16,
+        paddingHorizontal: 32,
         borderRadius: 30,
+        width: '100%',
         alignItems: 'center',
         marginTop: 'auto',
         marginBottom: 20,
@@ -429,50 +401,107 @@ const styles = StyleSheet.create({
     continueButtonText: {
         color: 'white',
         fontSize: 18,
-        fontWeight: 'bold',
+        fontWeight: '600',
     },
-    dropdownButton: {
+
+    // SignUp Sheet Styles
+    header: {
         flexDirection: 'row',
-        justifyContent: 'space-between',
         alignItems: 'center',
-        borderWidth: 1,
-        borderColor: '#EAAA00',
-        borderRadius: 25,
-        paddingHorizontal: 20,
-        paddingVertical: 14,
-        backgroundColor: 'white',
+        width: '100%',
+        marginBottom: 8,
     },
-    dropdownText: {
-        fontSize: 16,
-        color: '#007AFF', // Blue text as in mockup
+    backButton: {
+        padding: 4,
+        marginRight: 8,
     },
-    subLabel: {
+    separator: {
+        height: 1,
+        backgroundColor: '#E5E5E5',
+        width: '100%',
+        marginBottom: 20,
+    },
+    createAccountTitle: {
+        fontSize: 20,
+        fontWeight: '600',
+    },
+    stepTitle: {
+        fontSize: 32,
+        fontWeight: 'bold',
+        marginBottom: 8,
+    },
+    stepSubtitle: {
+        fontSize: 20,
+        fontWeight: '600',
+        marginBottom: 16,
+    },
+    inputHelper: {
         fontSize: 12,
         color: '#666',
-        marginTop: -8,
-        marginBottom: 8,
+        marginBottom: 4,
         fontStyle: 'italic',
     },
-    input: {
-        backgroundColor: '#F5F5F5',
-        borderRadius: 25,
-        paddingHorizontal: 20,
-        paddingVertical: 14,
-        fontSize: 16,
-        borderWidth: 1,
-        borderColor: '#E0E0E0',
-        marginBottom: 8,
+    inputHelperRed: {
+        fontSize: 12,
+        color: '#d32f2f',
+        marginTop: -8,
+        marginBottom: 10,
     },
     errorText: {
-        color: 'red',
-        fontSize: 10,
+        fontSize: 12,
+        color: '#d32f2f',
+        marginTop: -4,
+        marginBottom: 8,
+    },
+    input: {
+        width: '100%',
+        backgroundColor: '#f5f5f5',
+        padding: 16,
+        borderRadius: 12,
+        fontSize: 16,
         marginBottom: 16,
-        marginLeft: 10,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.05,
+        shadowRadius: 2,
+    },
+    yesNoContainer: {
+        flexDirection: 'row',
+        gap: 16,
+        marginTop: 10,
+    },
+    yesNoButton: {
+        backgroundColor: '#e0e0e0',
+        paddingVertical: 12,
+        paddingHorizontal: 30,
+        borderRadius: 25,
+    },
+    yesNoButtonSelected: {
+        backgroundColor: Colors.light.darkButton,
+    },
+    yesNoText: {
+        fontSize: 16,
+        fontWeight: '600',
+        color: 'black',
+    },
+    yesNoTextSelected: {
+        color: 'white',
+    },
+    orgButton: {
+        borderWidth: 1,
+        borderColor: Colors.light.amber,
+        padding: 12,
+        borderRadius: 25,
+        alignSelf: 'flex-start',
+        marginBottom: 20,
+    },
+    orgButtonText: {
+        color: '#007AFF',
+        fontWeight: '600',
     },
     welcomeText: {
         fontSize: 24,
         fontWeight: 'bold',
         marginTop: 20,
-        marginBottom: 40,
     },
 });
