@@ -1,5 +1,17 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, StyleSheet, TouchableOpacity, Text, Animated, Dimensions, TextInput, Image } from 'react-native';
+import {
+    View,
+    StyleSheet,
+    TouchableOpacity,
+    Text,
+    Animated,
+    Dimensions,
+    TextInput,
+    Image,
+    Keyboard,
+    KeyboardEvent,
+    Platform,
+} from 'react-native';
 import { Colors } from '@/constants/theme';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -8,8 +20,17 @@ const { width, height } = Dimensions.get('window');
 const SHEET_HEIGHT = height * 0.65;
 const CONTENT_WIDTH = width - 48;
 
-function BottomSheet({ isOpen, children, onClose }: { isOpen: boolean, children: React.ReactNode, onClose?: () => void }) {
+function BottomSheet({
+    isOpen,
+    children,
+    onClose,
+}: {
+    isOpen: boolean;
+    children: React.ReactNode;
+    onClose?: () => void;
+}) {
     const slideAnim = useRef(new Animated.Value(SHEET_HEIGHT)).current;
+    const keyboardShift = useRef(new Animated.Value(0)).current;
 
     useEffect(() => {
         Animated.timing(slideAnim, {
@@ -19,11 +40,45 @@ function BottomSheet({ isOpen, children, onClose }: { isOpen: boolean, children:
         }).start();
     }, [isOpen]);
 
+    useEffect(() => {
+        const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+        const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+
+        const onShow = (e: KeyboardEvent) => {
+            Animated.timing(keyboardShift, {
+                toValue: e.endCoordinates.height,
+                duration: Platform.OS === 'ios' ? e.duration : 200,
+                useNativeDriver: true,
+            }).start();
+        };
+
+        const onHide = (e: KeyboardEvent) => {
+            Animated.timing(keyboardShift, {
+                toValue: 0,
+                duration: Platform.OS === 'ios' ? e.duration : 200,
+                useNativeDriver: true,
+            }).start();
+        };
+
+        const showSub = Keyboard.addListener(showEvent, onShow);
+        const hideSub = Keyboard.addListener(hideEvent, onHide);
+
+        return () => {
+            showSub.remove();
+            hideSub.remove();
+        };
+    }, []);
+
     return (
         <Animated.View
             style={[
                 styles.bottomSheet,
-                { transform: [{ translateY: slideAnim }] }
+                {
+                    transform: [
+                        { translateY: slideAnim },
+                        { translateY: Animated.multiply(keyboardShift, -1) },
+                    ],
+                },
             ]}
         >
             {children}
@@ -31,19 +86,23 @@ function BottomSheet({ isOpen, children, onClose }: { isOpen: boolean, children:
     );
 }
 
-function SignUpSheet({ isOpen, onClose }: { isOpen: boolean, onClose: () => void }) {
+function SignUpSheet({
+    isOpen,
+    onClose,
+}: {
+    isOpen: boolean;
+    onClose: () => void;
+}) {
     const [step, setStep] = useState(1);
     const router = useRouter();
     const slideAnim = useRef(new Animated.Value(0)).current;
 
-    // Form State
     const [isStudent, setIsStudent] = useState<boolean | null>(null);
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [errors, setErrors] = useState<{ [key: string]: string }>({});
 
-    // Reset when closed
     useEffect(() => {
         if (!isOpen) {
             setStep(1);
@@ -56,7 +115,6 @@ function SignUpSheet({ isOpen, onClose }: { isOpen: boolean, onClose: () => void
         }
     }, [isOpen]);
 
-    // Animate to the current step
     useEffect(() => {
         Animated.timing(slideAnim, {
             toValue: -1 * (step - 1) * CONTENT_WIDTH,
@@ -69,23 +127,18 @@ function SignUpSheet({ isOpen, onClose }: { isOpen: boolean, onClose: () => void
         const newErrors: { [key: string]: string } = {};
         let isValid = true;
 
-        if (currentStep === 1) {
-            if (isStudent === null) {
-                // newErrors.student = "Please select an option";
-                // isValid = false;
-            }
-        } else if (currentStep === 2) {
+        if (currentStep === 2) {
             if (!email.trim().endsWith('@lehigh.edu')) {
-                newErrors.email = "must end in @lehigh.edu";
+                newErrors.email = 'must end in @lehigh.edu';
                 isValid = false;
             }
         } else if (currentStep === 3) {
             if (password.length < 7) {
-                newErrors.password = "must be 7 character minimum";
+                newErrors.password = 'must be 7 character minimum';
                 isValid = false;
             }
             if (password !== confirmPassword) {
-                newErrors.confirmPassword = "passwords must match";
+                newErrors.confirmPassword = 'passwords must match';
                 isValid = false;
             }
         }
@@ -95,6 +148,7 @@ function SignUpSheet({ isOpen, onClose }: { isOpen: boolean, onClose: () => void
     };
 
     const handleContinue = () => {
+        Keyboard.dismiss();
         if (validateStep(step)) {
             if (step < 4) {
                 setStep(step + 1);
@@ -105,6 +159,7 @@ function SignUpSheet({ isOpen, onClose }: { isOpen: boolean, onClose: () => void
     };
 
     const handleBack = () => {
+        Keyboard.dismiss();
         if (step > 1) {
             setStep(step - 1);
         } else {
@@ -113,9 +168,9 @@ function SignUpSheet({ isOpen, onClose }: { isOpen: boolean, onClose: () => void
     };
 
     const getButtonText = () => {
-        if (step === 3) return "Set password";
-        if (step === 4) return "Get started";
-        return "Continue";
+        if (step === 3) return 'Set password';
+        if (step === 4) return 'Get started';
+        return 'Continue';
     };
 
     return (
@@ -130,6 +185,7 @@ function SignUpSheet({ isOpen, onClose }: { isOpen: boolean, onClose: () => void
                 </View>
                 <View style={styles.separator} />
 
+                {/* Steps */}
                 <View style={{ width: CONTENT_WIDTH, overflow: 'hidden', flex: 1 }}>
                     <Animated.View
                         style={{
@@ -143,19 +199,22 @@ function SignUpSheet({ isOpen, onClose }: { isOpen: boolean, onClose: () => void
                         <View style={{ width: CONTENT_WIDTH, paddingHorizontal: 4 }}>
                             <Text style={styles.stepTitle}>Step 1.</Text>
                             <Text style={styles.stepSubtitle}>Are you a student?</Text>
-
                             <View style={styles.yesNoContainer}>
                                 <TouchableOpacity
                                     style={[styles.yesNoButton, isStudent === true && styles.yesNoButtonSelected]}
                                     onPress={() => setIsStudent(true)}
                                 >
-                                    <Text style={[styles.yesNoText, isStudent === true && styles.yesNoTextSelected]}>Yes</Text>
+                                    <Text style={[styles.yesNoText, isStudent === true && styles.yesNoTextSelected]}>
+                                        Yes
+                                    </Text>
                                 </TouchableOpacity>
                                 <TouchableOpacity
                                     style={[styles.yesNoButton, isStudent === false && styles.yesNoButtonSelected]}
                                     onPress={() => setIsStudent(false)}
                                 >
-                                    <Text style={[styles.yesNoText, isStudent === false && styles.yesNoTextSelected]}>No</Text>
+                                    <Text style={[styles.yesNoText, isStudent === false && styles.yesNoTextSelected]}>
+                                        No
+                                    </Text>
                                 </TouchableOpacity>
                             </View>
                         </View>
@@ -164,11 +223,9 @@ function SignUpSheet({ isOpen, onClose }: { isOpen: boolean, onClose: () => void
                         <View style={{ width: CONTENT_WIDTH, paddingHorizontal: 4 }}>
                             <Text style={styles.stepTitle}>Step 2.</Text>
                             <Text style={styles.stepSubtitle}>Choose your organization</Text>
-
                             <TouchableOpacity style={styles.orgButton}>
                                 <Text style={styles.orgButtonText}>Lehigh University</Text>
                             </TouchableOpacity>
-
                             <Text style={[styles.stepSubtitle, { marginTop: 24 }]}>Enter your Lehigh email</Text>
                             <TextInput
                                 style={styles.input}
@@ -179,10 +236,8 @@ function SignUpSheet({ isOpen, onClose }: { isOpen: boolean, onClose: () => void
                                 autoCapitalize="none"
                                 keyboardType="email-address"
                             />
-                            {errors.email ? (
+                            {errors.email && (
                                 <Text style={styles.errorText}>{errors.email}</Text>
-                            ) : (
-                                <Text style={styles.inputHelper}>must end in @lehigh.edu</Text>
                             )}
                         </View>
 
@@ -190,7 +245,6 @@ function SignUpSheet({ isOpen, onClose }: { isOpen: boolean, onClose: () => void
                         <View style={{ width: CONTENT_WIDTH, paddingHorizontal: 4 }}>
                             <Text style={styles.stepTitle}>Step 3.</Text>
                             <Text style={styles.stepSubtitle}>Choose a password</Text>
-
                             <TextInput
                                 style={styles.input}
                                 placeholder="Choose a password"
@@ -199,13 +253,9 @@ function SignUpSheet({ isOpen, onClose }: { isOpen: boolean, onClose: () => void
                                 onChangeText={setPassword}
                                 secureTextEntry
                             />
-                            {errors.password ? (
+                            {errors.password && (
                                 <Text style={styles.errorText}>{errors.password}</Text>
-                            ) : (
-                                <Text style={styles.inputHelperRed}>must be 7 character minimum</Text>
                             )}
-
-
                             <Text style={[styles.stepSubtitle, { marginTop: 24 }]}>Confirm your password</Text>
                             <TextInput
                                 style={styles.input}
@@ -215,11 +265,20 @@ function SignUpSheet({ isOpen, onClose }: { isOpen: boolean, onClose: () => void
                                 onChangeText={setConfirmPassword}
                                 secureTextEntry
                             />
-                            {errors.confirmPassword && <Text style={styles.errorText}>{errors.confirmPassword}</Text>}
+                            {errors.confirmPassword && (
+                                <Text style={styles.errorText}>{errors.confirmPassword}</Text>
+                            )}
                         </View>
 
                         {/* Step 4 */}
-                        <View style={{ width: CONTENT_WIDTH, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' }}>
+                        <View
+                            style={{
+                                width: CONTENT_WIDTH,
+                                paddingHorizontal: 4,
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                            }}
+                        >
                             <View style={{ alignItems: 'center', marginTop: 40 }}>
                                 <Text style={{ fontSize: 80 }}>✔️</Text>
                                 <Text style={styles.welcomeText}>Welcome to Hive!</Text>
@@ -228,7 +287,12 @@ function SignUpSheet({ isOpen, onClose }: { isOpen: boolean, onClose: () => void
                     </Animated.View>
                 </View>
 
-                <TouchableOpacity style={styles.continueButton} onPress={handleContinue} activeOpacity={0.8}>
+                {/* Continue Button — outside the flex steps area, always at bottom */}
+                <TouchableOpacity
+                    style={styles.continueButton}
+                    onPress={handleContinue}
+                    activeOpacity={0.8}
+                >
                     <Text style={styles.continueButtonText}>{getButtonText()}</Text>
                 </TouchableOpacity>
             </View>
@@ -236,7 +300,7 @@ function SignUpSheet({ isOpen, onClose }: { isOpen: boolean, onClose: () => void
     );
 }
 
-function LoginSheet({ isOpen, onClose }: { isOpen: boolean, onClose: () => void }) {
+function LoginSheet({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
     return (
         <BottomSheet isOpen={isOpen} onClose={onClose}>
             <View style={styles.sheetContent}>
@@ -261,7 +325,7 @@ export default function SplashScreen() {
 
     const logoTranslateY = logoAnim.interpolate({
         inputRange: [0, 1],
-        outputRange: [0, -height * 0.2] // Adjust this value as needed to clear the sheet
+        outputRange: [0, -height * 0.2],
     });
 
     const openSignUp = () => setActiveSheet('signup');
@@ -271,10 +335,7 @@ export default function SplashScreen() {
     return (
         <View style={styles.container}>
             <Animated.View
-                style={[
-                    styles.logoContainer,
-                    { transform: [{ translateY: logoTranslateY }] }
-                ]}
+                style={[styles.logoContainer, { transform: [{ translateY: logoTranslateY }] }]}
             >
                 <Image
                     source={require('@/assets/images/primary-black.png')}
@@ -284,12 +345,9 @@ export default function SplashScreen() {
             </Animated.View>
 
             <View style={styles.buttonContainer}>
-                {/* Button 1 */}
                 <TouchableOpacity style={styles.button} onPress={openSignUp} activeOpacity={0.8}>
                     <Text style={styles.buttonText}>Sign Up</Text>
                 </TouchableOpacity>
-
-                {/* Button 2 */}
                 <TouchableOpacity style={styles.textButton} onPress={openLogin} activeOpacity={0.8}>
                     <Text style={styles.textButtonText}>I have an account</Text>
                 </TouchableOpacity>
@@ -395,16 +453,14 @@ const styles = StyleSheet.create({
         borderRadius: 30,
         width: '100%',
         alignItems: 'center',
-        marginTop: 'auto',
-        marginBottom: 20,
+        marginTop: 12,
+        marginBottom: 8,
     },
     continueButtonText: {
         color: 'white',
         fontSize: 18,
         fontWeight: '600',
     },
-
-    // SignUp Sheet Styles
     header: {
         flexDirection: 'row',
         alignItems: 'center',
