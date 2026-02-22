@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from "react";
 import {
     View,
     StyleSheet,
@@ -11,12 +11,12 @@ import {
     Keyboard,
     KeyboardEvent,
     Platform,
-} from 'react-native';
-import { Colors } from '@/constants/theme';
-import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+} from "react-native";
+import { Colors } from "@/constants/theme";
+import { useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 
-const { width, height } = Dimensions.get('window');
+const { width, height } = Dimensions.get("window");
 const SHEET_HEIGHT = height * 0.65;
 const CONTENT_WIDTH = width - 48;
 
@@ -41,13 +41,15 @@ function BottomSheet({
     }, [isOpen]);
 
     useEffect(() => {
-        const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
-        const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+        const showEvent =
+            Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+        const hideEvent =
+            Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
 
         const onShow = (e: KeyboardEvent) => {
             Animated.timing(keyboardShift, {
                 toValue: e.endCoordinates.height,
-                duration: Platform.OS === 'ios' ? e.duration : 200,
+                duration: Platform.OS === "ios" ? e.duration : 200,
                 useNativeDriver: true,
             }).start();
         };
@@ -55,7 +57,7 @@ function BottomSheet({
         const onHide = (e: KeyboardEvent) => {
             Animated.timing(keyboardShift, {
                 toValue: 0,
-                duration: Platform.OS === 'ios' ? e.duration : 200,
+                duration: Platform.OS === "ios" ? e.duration : 200,
                 useNativeDriver: true,
             }).start();
         };
@@ -71,9 +73,12 @@ function BottomSheet({
 
     return (
         <Animated.View
+            pointerEvents={isOpen ? "auto" : "none"}
             style={[
                 styles.bottomSheet,
                 {
+                    opacity: isOpen ? 1 : 0,
+                    zIndex: isOpen ? 10 : 0,
                     transform: [
                         { translateY: slideAnim },
                         { translateY: Animated.multiply(keyboardShift, -1) },
@@ -82,6 +87,17 @@ function BottomSheet({
             ]}
         >
             {children}
+            {/* White filler block at bottom to cover screen when shifted up */}
+            <View
+                style={{
+                    position: "absolute",
+                    top: "105%",
+                    left: 0,
+                    right: 0,
+                    height: height,
+                    backgroundColor: "white",
+                }}
+            />
         </Animated.View>
     );
 }
@@ -98,9 +114,12 @@ function SignUpSheet({
     const slideAnim = useRef(new Animated.Value(0)).current;
 
     const [isStudent, setIsStudent] = useState<boolean | null>(null);
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
-    const [confirmPassword, setConfirmPassword] = useState('');
+    const [email, setEmail] = useState("");
+    const [firstName, setFirstName] = useState("");
+    const [lastName, setLastName] = useState("");
+    const [phoneNumber, setPhoneNumber] = useState("");
+    const [password, setPassword] = useState("");
+    const [confirmPassword, setConfirmPassword] = useState("");
     const [errors, setErrors] = useState<{ [key: string]: string }>({});
 
     useEffect(() => {
@@ -108,9 +127,12 @@ function SignUpSheet({
             setStep(1);
             slideAnim.setValue(0);
             setIsStudent(null);
-            setEmail('');
-            setPassword('');
-            setConfirmPassword('');
+            setEmail("");
+            setFirstName("");
+            setLastName("");
+            setPhoneNumber("");
+            setPassword("");
+            setConfirmPassword("");
             setErrors({});
         }
     }, [isOpen]);
@@ -128,17 +150,30 @@ function SignUpSheet({
         let isValid = true;
 
         if (currentStep === 2) {
-            if (!email.trim().endsWith('@lehigh.edu')) {
-                newErrors.email = 'must end in @lehigh.edu';
+            if (!email.trim().endsWith("@lehigh.edu")) {
+                newErrors.email = "must end in @lehigh.edu";
                 isValid = false;
             }
         } else if (currentStep === 3) {
+            if (!firstName.trim()) {
+                newErrors.firstName = "first name is required";
+                isValid = false;
+            }
+            if (!lastName.trim()) {
+                newErrors.lastName = "last name is required";
+                isValid = false;
+            }
+            if (!phoneNumber.trim() || phoneNumber.replace(/\D/g, "").length < 10) {
+                newErrors.phoneNumber = "valid phone number required";
+                isValid = false;
+            }
+        } else if (currentStep === 4) {
             if (password.length < 7) {
-                newErrors.password = 'must be 7 character minimum';
+                newErrors.password = "must be 7 character minimum";
                 isValid = false;
             }
             if (password !== confirmPassword) {
-                newErrors.confirmPassword = 'passwords must match';
+                newErrors.confirmPassword = "passwords must match";
                 isValid = false;
             }
         }
@@ -147,13 +182,62 @@ function SignUpSheet({
         return isValid;
     };
 
-    const handleContinue = () => {
+    const handleContinue = async () => {
         Keyboard.dismiss();
         if (validateStep(step)) {
-            if (step < 4) {
+            if (step === 2) {
+                // Check if email already exists before moving to step 3
+                try {
+                    const API_URL =
+                        process.env.EXPO_PUBLIC_API_URL || "http://localhost:8080";
+                    const res = await fetch(`${API_URL}/api/v1/auth/check-email`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ email }),
+                    });
+
+                    if (!res.ok) {
+                        const data = await res.json();
+                        setErrors({ email: data.error || "Email already in use" });
+                        return; // Stop here if email is taken
+                    } else {
+                        // Email is available
+                        setStep(3);
+                    }
+                } catch (err) {
+                    setErrors({ email: "Network error. Try again." });
+                    return;
+                }
+            } else if (step < 4) {
                 setStep(step + 1);
+            } else if (step === 4) {
+                try {
+                    const API_URL =
+                        process.env.EXPO_PUBLIC_API_URL || "http://localhost:8080";
+                    const res = await fetch(`${API_URL}/api/v1/auth/register`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            email,
+                            password,
+                            firstName: firstName.trim(),
+                            lastName: lastName.trim(),
+                            university: "Lehigh University",
+                            graduationYear: 2028,
+                            phoneNumber: phoneNumber.replace(/\D/g, ""),
+                        }),
+                    });
+                    if (!res.ok) {
+                        const data = await res.json();
+                        setErrors({ confirmPassword: data.error || "Registration failed" });
+                    } else {
+                        setStep(5);
+                    }
+                } catch (err) {
+                    setErrors({ confirmPassword: "Network error. Try again." });
+                }
             } else {
-                router.replace('/(tabs)/home');
+                router.replace("/(tabs)/home");
             }
         }
     };
@@ -168,9 +252,9 @@ function SignUpSheet({
     };
 
     const getButtonText = () => {
-        if (step === 3) return 'Set password';
-        if (step === 4) return 'Get started';
-        return 'Continue';
+        if (step === 4) return "Set password";
+        if (step === 5) return "Get started";
+        return "Continue";
     };
 
     return (
@@ -186,11 +270,11 @@ function SignUpSheet({
                 <View style={styles.separator} />
 
                 {/* Steps */}
-                <View style={{ width: CONTENT_WIDTH, overflow: 'hidden', flex: 1 }}>
+                <View style={{ width: CONTENT_WIDTH, overflow: "hidden", flex: 1 }}>
                     <Animated.View
                         style={{
-                            flexDirection: 'row',
-                            width: CONTENT_WIDTH * 4,
+                            flexDirection: "row",
+                            width: CONTENT_WIDTH * 5,
                             transform: [{ translateX: slideAnim }],
                             flex: 1,
                         }}
@@ -201,18 +285,34 @@ function SignUpSheet({
                             <Text style={styles.stepSubtitle}>Are you a student?</Text>
                             <View style={styles.yesNoContainer}>
                                 <TouchableOpacity
-                                    style={[styles.yesNoButton, isStudent === true && styles.yesNoButtonSelected]}
+                                    style={[
+                                        styles.yesNoButton,
+                                        isStudent === true && styles.yesNoButtonSelected,
+                                    ]}
                                     onPress={() => setIsStudent(true)}
                                 >
-                                    <Text style={[styles.yesNoText, isStudent === true && styles.yesNoTextSelected]}>
+                                    <Text
+                                        style={[
+                                            styles.yesNoText,
+                                            isStudent === true && styles.yesNoTextSelected,
+                                        ]}
+                                    >
                                         Yes
                                     </Text>
                                 </TouchableOpacity>
                                 <TouchableOpacity
-                                    style={[styles.yesNoButton, isStudent === false && styles.yesNoButtonSelected]}
+                                    style={[
+                                        styles.yesNoButton,
+                                        isStudent === false && styles.yesNoButtonSelected,
+                                    ]}
                                     onPress={() => setIsStudent(false)}
                                 >
-                                    <Text style={[styles.yesNoText, isStudent === false && styles.yesNoTextSelected]}>
+                                    <Text
+                                        style={[
+                                            styles.yesNoText,
+                                            isStudent === false && styles.yesNoTextSelected,
+                                        ]}
+                                    >
                                         No
                                     </Text>
                                 </TouchableOpacity>
@@ -226,7 +326,9 @@ function SignUpSheet({
                             <TouchableOpacity style={styles.orgButton}>
                                 <Text style={styles.orgButtonText}>Lehigh University</Text>
                             </TouchableOpacity>
-                            <Text style={[styles.stepSubtitle, { marginTop: 24 }]}>Enter your Lehigh email</Text>
+                            <Text style={[styles.stepSubtitle, { marginTop: 24 }]}>
+                                Enter your Lehigh email
+                            </Text>
                             <TextInput
                                 style={styles.input}
                                 placeholder="abc123@lehigh.edu"
@@ -244,6 +346,45 @@ function SignUpSheet({
                         {/* Step 3 */}
                         <View style={{ width: CONTENT_WIDTH, paddingHorizontal: 4 }}>
                             <Text style={styles.stepTitle}>Step 3.</Text>
+                            <Text style={styles.stepSubtitle}>Personal details</Text>
+                            <TextInput
+                                style={styles.input}
+                                placeholder="First Name"
+                                placeholderTextColor="#ccc"
+                                value={firstName}
+                                onChangeText={setFirstName}
+                            />
+                            {errors.firstName && (
+                                <Text style={styles.errorText}>{errors.firstName}</Text>
+                            )}
+
+                            <TextInput
+                                style={styles.input}
+                                placeholder="Last Name"
+                                placeholderTextColor="#ccc"
+                                value={lastName}
+                                onChangeText={setLastName}
+                            />
+                            {errors.lastName && (
+                                <Text style={styles.errorText}>{errors.lastName}</Text>
+                            )}
+
+                            <TextInput
+                                style={styles.input}
+                                placeholder="Phone Number"
+                                placeholderTextColor="#ccc"
+                                value={phoneNumber}
+                                onChangeText={setPhoneNumber}
+                                keyboardType="phone-pad"
+                            />
+                            {errors.phoneNumber && (
+                                <Text style={styles.errorText}>{errors.phoneNumber}</Text>
+                            )}
+                        </View>
+
+                        {/* Step 4 */}
+                        <View style={{ width: CONTENT_WIDTH, paddingHorizontal: 4 }}>
+                            <Text style={styles.stepTitle}>Step 4.</Text>
                             <Text style={styles.stepSubtitle}>Choose a password</Text>
                             <TextInput
                                 style={styles.input}
@@ -256,7 +397,9 @@ function SignUpSheet({
                             {errors.password && (
                                 <Text style={styles.errorText}>{errors.password}</Text>
                             )}
-                            <Text style={[styles.stepSubtitle, { marginTop: 24 }]}>Confirm your password</Text>
+                            <Text style={[styles.stepSubtitle, { marginTop: 24 }]}>
+                                Confirm your password
+                            </Text>
                             <TextInput
                                 style={styles.input}
                                 placeholder="Confirm your password"
@@ -270,16 +413,16 @@ function SignUpSheet({
                             )}
                         </View>
 
-                        {/* Step 4 */}
+                        {/* Step 5 */}
                         <View
                             style={{
                                 width: CONTENT_WIDTH,
                                 paddingHorizontal: 4,
-                                alignItems: 'center',
-                                justifyContent: 'center',
+                                alignItems: "center",
+                                justifyContent: "center",
                             }}
                         >
-                            <View style={{ alignItems: 'center', marginTop: 40 }}>
+                            <View style={{ alignItems: "center", marginTop: 40 }}>
                                 <Text style={{ fontSize: 80 }}>✔️</Text>
                                 <Text style={styles.welcomeText}>Welcome to Hive!</Text>
                             </View>
@@ -300,19 +443,114 @@ function SignUpSheet({
     );
 }
 
-function LoginSheet({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+function LoginSheet({
+    isOpen,
+    onClose,
+}: {
+    isOpen: boolean;
+    onClose: () => void;
+}) {
+    const router = useRouter();
+    const [email, setEmail] = useState("");
+    const [password, setPassword] = useState("");
+    const [error, setError] = useState("");
+    const [isLoading, setIsLoading] = useState(false);
+
+    useEffect(() => {
+        if (!isOpen) {
+            setEmail("");
+            setPassword("");
+            setError("");
+        }
+    }, [isOpen]);
+
+    const handleLogin = async () => {
+        Keyboard.dismiss();
+        setError("");
+
+        if (!email || !password) {
+            setError("Please enter both email and password");
+            return;
+        }
+
+        setIsLoading(true);
+        try {
+            const API_URL =
+                process.env.EXPO_PUBLIC_API_URL || "http://localhost:8080";
+            const res = await fetch(`${API_URL}/api/v1/auth/login`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email, password }),
+            });
+
+            if (!res.ok) {
+                const data = await res.json();
+                setError(data.error || "Login failed");
+            } else {
+                router.replace("/(tabs)/home");
+            }
+        } catch (err) {
+            console.error("Login error", err);
+            setError("Network error. Please try again later.");
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
     return (
         <BottomSheet isOpen={isOpen} onClose={onClose}>
             <View style={styles.sheetContent}>
-                <Text style={styles.sheetTitle}>Welcome Back</Text>
-                <Text style={styles.sheetText}>Please log in to continue.</Text>
+                <View style={[styles.header, { marginBottom: 20 }]}>
+                    <TouchableOpacity onPress={onClose} style={styles.backButton}>
+                        <Ionicons name="chevron-back" size={24} color="black" />
+                    </TouchableOpacity>
+                    <Text style={styles.createAccountTitle}>Log In</Text>
+                </View>
+
+                <View style={{ width: "100%" }}>
+                    <Text style={styles.stepSubtitle}>Email</Text>
+                    <TextInput
+                        style={styles.input}
+                        placeholder="abc123@lehigh.edu"
+                        placeholderTextColor="#ccc"
+                        value={email}
+                        onChangeText={setEmail}
+                        autoCapitalize="none"
+                        keyboardType="email-address"
+                    />
+
+                    <Text style={[styles.stepSubtitle, { marginTop: 16 }]}>Password</Text>
+                    <TextInput
+                        style={styles.input}
+                        placeholder="Your password"
+                        placeholderTextColor="#ccc"
+                        value={password}
+                        onChangeText={setPassword}
+                        secureTextEntry
+                    />
+
+                    {error ? <Text style={styles.errorText}>{error}</Text> : null}
+                </View>
+
+                <TouchableOpacity
+                    style={[styles.continueButton, { marginTop: "auto" }]}
+                    onPress={handleLogin}
+                    disabled={isLoading}
+                    activeOpacity={0.8}
+                >
+                    <Text style={styles.continueButtonText}>
+                        {isLoading ? "Logging in..." : "Log In"}
+                    </Text>
+                </TouchableOpacity>
             </View>
         </BottomSheet>
     );
 }
 
 export default function SplashScreen() {
-    const [activeSheet, setActiveSheet] = useState<'signup' | 'login' | null>(null);
+    const [activeSheet, setActiveSheet] = useState<"signup" | "login" | null>(
+        null,
+    );
     const logoAnim = useRef(new Animated.Value(0)).current;
 
     useEffect(() => {
@@ -328,33 +566,44 @@ export default function SplashScreen() {
         outputRange: [0, -height * 0.2],
     });
 
-    const openSignUp = () => setActiveSheet('signup');
-    const openLogin = () => setActiveSheet('login');
+    const openSignUp = () => setActiveSheet("signup");
+    const openLogin = () => setActiveSheet("login");
     const closeSheet = () => setActiveSheet(null);
 
     return (
         <View style={styles.container}>
             <Animated.View
-                style={[styles.logoContainer, { transform: [{ translateY: logoTranslateY }] }]}
+                style={[
+                    styles.logoContainer,
+                    { transform: [{ translateY: logoTranslateY }] },
+                ]}
             >
                 <Image
-                    source={require('@/assets/images/primary-black.png')}
+                    source={require("@/assets/images/primary-black.png")}
                     style={styles.logo}
                     resizeMode="contain"
                 />
             </Animated.View>
 
             <View style={styles.buttonContainer}>
-                <TouchableOpacity style={styles.button} onPress={openSignUp} activeOpacity={0.8}>
+                <TouchableOpacity
+                    style={styles.button}
+                    onPress={openSignUp}
+                    activeOpacity={0.8}
+                >
                     <Text style={styles.buttonText}>Sign Up</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.textButton} onPress={openLogin} activeOpacity={0.8}>
+                <TouchableOpacity
+                    style={styles.textButton}
+                    onPress={openLogin}
+                    activeOpacity={0.8}
+                >
                     <Text style={styles.textButtonText}>I have an account</Text>
                 </TouchableOpacity>
             </View>
 
-            <SignUpSheet isOpen={activeSheet === 'signup'} onClose={closeSheet} />
-            <LoginSheet isOpen={activeSheet === 'login'} onClose={closeSheet} />
+            <SignUpSheet isOpen={activeSheet === "signup"} onClose={closeSheet} />
+            <LoginSheet isOpen={activeSheet === "login"} onClose={closeSheet} />
         </View>
     );
 }
@@ -363,25 +612,25 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: Colors.light.amber,
-        justifyContent: 'flex-end',
-        alignItems: 'center',
+        justifyContent: "flex-end",
+        alignItems: "center",
         paddingBottom: 80,
     },
     logoContainer: {
-        position: 'absolute',
+        position: "absolute",
         top: 0,
         left: 0,
         right: 0,
         bottom: 200,
-        justifyContent: 'center',
-        alignItems: 'center',
+        justifyContent: "center",
+        alignItems: "center",
     },
     logo: {
         width: 250,
         height: 100,
     },
     buttonContainer: {
-        width: '100%',
+        width: "100%",
         paddingHorizontal: 40,
         gap: 16,
         zIndex: 1,
@@ -391,38 +640,38 @@ const styles = StyleSheet.create({
         backgroundColor: Colors.light.darkButton,
         paddingVertical: 18,
         borderRadius: 30,
-        alignItems: 'center',
-        shadowColor: '#000',
+        alignItems: "center",
+        shadowColor: "#000",
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.1,
         shadowRadius: 4,
         elevation: 3,
     },
     buttonText: {
-        color: 'white',
+        color: "white",
         fontSize: 18,
-        fontWeight: '600',
+        fontWeight: "600",
         letterSpacing: 0.5,
     },
     textButton: {
-        alignItems: 'center',
+        alignItems: "center",
         paddingVertical: 10,
     },
     textButtonText: {
-        color: 'rgba(255,255,255,0.8)',
+        color: "rgba(255,255,255,0.8)",
         fontSize: 16,
     },
     bottomSheet: {
-        position: 'absolute',
+        position: "absolute",
         bottom: 0,
         left: 0,
         right: 0,
-        height: '65%',
-        backgroundColor: 'white',
+        height: "65%",
+        backgroundColor: "white",
         borderTopLeftRadius: 30,
         borderTopRightRadius: 30,
         padding: 24,
-        shadowColor: '#000',
+        shadowColor: "#000",
         shadowOffset: { width: 0, height: -4 },
         shadowOpacity: 0.25,
         shadowRadius: 8,
@@ -431,19 +680,19 @@ const styles = StyleSheet.create({
     },
     sheetContent: {
         flex: 1,
-        alignItems: 'center',
-        width: '100%',
+        alignItems: "center",
+        width: "100%",
     },
     sheetTitle: {
         fontSize: 24,
-        fontWeight: 'bold',
+        fontWeight: "bold",
         marginBottom: 8,
-        color: '#1a1a1a',
+        color: "#1a1a1a",
     },
     sheetText: {
         fontSize: 16,
-        color: '#666',
-        textAlign: 'center',
+        color: "#666",
+        textAlign: "center",
         marginBottom: 32,
     },
     continueButton: {
@@ -451,20 +700,20 @@ const styles = StyleSheet.create({
         paddingVertical: 16,
         paddingHorizontal: 32,
         borderRadius: 30,
-        width: '100%',
-        alignItems: 'center',
+        width: "100%",
+        alignItems: "center",
         marginTop: 12,
         marginBottom: 8,
     },
     continueButtonText: {
-        color: 'white',
+        color: "white",
         fontSize: 18,
-        fontWeight: '600',
+        fontWeight: "600",
     },
     header: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        width: '100%',
+        flexDirection: "row",
+        alignItems: "center",
+        width: "100%",
         marginBottom: 8,
     },
     backButton: {
@@ -473,61 +722,61 @@ const styles = StyleSheet.create({
     },
     separator: {
         height: 1,
-        backgroundColor: '#E5E5E5',
-        width: '100%',
+        backgroundColor: "#E5E5E5",
+        width: "100%",
         marginBottom: 20,
     },
     createAccountTitle: {
         fontSize: 20,
-        fontWeight: '600',
+        fontWeight: "600",
     },
     stepTitle: {
         fontSize: 32,
-        fontWeight: 'bold',
+        fontWeight: "bold",
         marginBottom: 8,
     },
     stepSubtitle: {
         fontSize: 20,
-        fontWeight: '600',
+        fontWeight: "600",
         marginBottom: 16,
     },
     inputHelper: {
         fontSize: 12,
-        color: '#666',
+        color: "#666",
         marginBottom: 4,
-        fontStyle: 'italic',
+        fontStyle: "italic",
     },
     inputHelperRed: {
         fontSize: 12,
-        color: '#d32f2f',
+        color: "#d32f2f",
         marginTop: -8,
         marginBottom: 10,
     },
     errorText: {
         fontSize: 12,
-        color: '#d32f2f',
+        color: "#d32f2f",
         marginTop: -4,
         marginBottom: 8,
     },
     input: {
-        width: '100%',
-        backgroundColor: '#f5f5f5',
+        width: "100%",
+        backgroundColor: "#f5f5f5",
         padding: 16,
         borderRadius: 12,
         fontSize: 16,
         marginBottom: 16,
-        shadowColor: '#000',
+        shadowColor: "#000",
         shadowOffset: { width: 0, height: 1 },
         shadowOpacity: 0.05,
         shadowRadius: 2,
     },
     yesNoContainer: {
-        flexDirection: 'row',
+        flexDirection: "row",
         gap: 16,
         marginTop: 10,
     },
     yesNoButton: {
-        backgroundColor: '#e0e0e0',
+        backgroundColor: "#e0e0e0",
         paddingVertical: 12,
         paddingHorizontal: 30,
         borderRadius: 25,
@@ -537,27 +786,27 @@ const styles = StyleSheet.create({
     },
     yesNoText: {
         fontSize: 16,
-        fontWeight: '600',
-        color: 'black',
+        fontWeight: "600",
+        color: "black",
     },
     yesNoTextSelected: {
-        color: 'white',
+        color: "white",
     },
     orgButton: {
         borderWidth: 1,
         borderColor: Colors.light.amber,
         padding: 12,
         borderRadius: 25,
-        alignSelf: 'flex-start',
+        alignSelf: "flex-start",
         marginBottom: 20,
     },
     orgButtonText: {
-        color: '#007AFF',
-        fontWeight: '600',
+        color: "#007AFF",
+        fontWeight: "600",
     },
     welcomeText: {
         fontSize: 24,
-        fontWeight: 'bold',
+        fontWeight: "bold",
         marginTop: 20,
     },
 });
