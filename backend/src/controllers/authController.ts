@@ -3,6 +3,8 @@ import bcrypt from 'bcrypt';
 import prisma from '../utils/prisma';
 
 export const register = async (req: Request, res: Response) => {
+    console.log('register route hit');
+    console.log(req.body);
     try {
         const { email, password, firstName, lastName, university, graduationYear, phoneNumber } = req.body;
 
@@ -42,7 +44,32 @@ export const register = async (req: Request, res: Response) => {
     }
 };
 
+export const checkEmail = async (req: Request, res: Response) => {
+    try {
+        const { email } = req.body;
+
+        if (!email) {
+            return res.status(400).json({ error: 'Missing email' });
+        }
+
+        const existingUser = await prisma.user.findUnique({
+            where: { email },
+        });
+
+        if (existingUser) {
+            return res.status(409).json({ error: 'User already exists' });
+        }
+
+        return res.status(200).json({ message: 'Email is available' });
+    } catch (error) {
+        console.error('Check email error:', error);
+        return res.status(500).json({ error: 'Internal server error' });
+    }
+};
+
 export const login = async (req: Request, res: Response) => {
+    console.log('login route hit');
+
     try {
         const { email, password } = req.body;
 
