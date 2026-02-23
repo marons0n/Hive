@@ -47,6 +47,9 @@ app.use('/api/v1/auth', authRoutes);
 app.get('/health', (req, res) => {
     res.status(200).json({ status: 'ok' });
 });
+app.get("/", (req, res) => {
+  res.status(200).send("Hive backend is running");
+});
 
 // Start Server
 app.listen(PORT, () => {
