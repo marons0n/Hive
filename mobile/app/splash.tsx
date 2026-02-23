@@ -1,279 +1,609 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from "react";
 import {
-    StyleSheet,
-    Text,
     View,
-    TextInput,
+    StyleSheet,
     TouchableOpacity,
-    SafeAreaView,
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
+    Text,
+    Animated,
+    Dimensions,
+    TextInput,
     Image,
-} from 'react-native';
-import { Stack, useRouter } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { Ionicons } from '@expo/vector-icons';
-import Animated, {
-    FadeIn,
-    FadeOut,
-    SlideInRight,
-    SlideOutLeft,
-    SlideInDown,
-    SlideOutDown
-} from 'react-native-reanimated';
+    Keyboard,
+    KeyboardEvent,
+    Platform,
+} from "react-native";
+import { Colors } from "@/constants/theme";
+import { useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 
-type AuthMode = 'landing' | 'signup' | 'signin';
-type SignupStep = 1 | 2 | 3 | 4;
+const { width, height } = Dimensions.get("window");
+const SHEET_HEIGHT = height * 0.65;
+const CONTENT_WIDTH = width - 48;
+
+function BottomSheet({
+    isOpen,
+    children,
+    onClose,
+}: {
+    isOpen: boolean;
+    children: React.ReactNode;
+    onClose?: () => void;
+}) {
+    const slideAnim = useRef(new Animated.Value(SHEET_HEIGHT)).current;
+    const keyboardShift = useRef(new Animated.Value(0)).current;
+
+    useEffect(() => {
+        Animated.timing(slideAnim, {
+            toValue: isOpen ? 0 : SHEET_HEIGHT,
+            duration: 300,
+            useNativeDriver: true,
+        }).start();
+    }, [isOpen]);
+
+    useEffect(() => {
+        const showEvent =
+            Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+        const hideEvent =
+            Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+
+        const onShow = (e: KeyboardEvent) => {
+            Animated.timing(keyboardShift, {
+                toValue: e.endCoordinates.height,
+                duration: Platform.OS === "ios" ? e.duration : 200,
+                useNativeDriver: true,
+            }).start();
+        };
+
+        const onHide = (e: KeyboardEvent) => {
+            Animated.timing(keyboardShift, {
+                toValue: 0,
+                duration: Platform.OS === "ios" ? e.duration : 200,
+                useNativeDriver: true,
+            }).start();
+        };
+
+        const showSub = Keyboard.addListener(showEvent, onShow);
+        const hideSub = Keyboard.addListener(hideEvent, onHide);
+
+        return () => {
+            showSub.remove();
+            hideSub.remove();
+        };
+    }, []);
+
+    return (
+        <Animated.View
+            pointerEvents={isOpen ? "auto" : "none"}
+            style={[
+                styles.bottomSheet,
+                {
+                    opacity: isOpen ? 1 : 0,
+                    zIndex: isOpen ? 10 : 0,
+                    transform: [
+                        { translateY: slideAnim },
+                        { translateY: Animated.multiply(keyboardShift, -1) },
+                    ],
+                },
+            ]}
+        >
+            {children}
+            {/* White filler block at bottom to cover screen when shifted up */}
+            <View
+                style={{
+                    position: "absolute",
+                    top: "105%",
+                    left: 0,
+                    right: 0,
+                    height: height,
+                    backgroundColor: "white",
+                }}
+            />
+        </Animated.View>
+    );
+}
+
+function SignUpSheet({
+    isOpen,
+    onClose,
+}: {
+    isOpen: boolean;
+    onClose: () => void;
+}) {
+    const [step, setStep] = useState(1);
+    const router = useRouter();
+    const slideAnim = useRef(new Animated.Value(0)).current;
+
+    const [isStudent, setIsStudent] = useState<boolean | null>(null);
+    const [email, setEmail] = useState("");
+    const [firstName, setFirstName] = useState("");
+    const [lastName, setLastName] = useState("");
+    const [phoneNumber, setPhoneNumber] = useState("");
+    const [password, setPassword] = useState("");
+    const [confirmPassword, setConfirmPassword] = useState("");
+    const [errors, setErrors] = useState<{ [key: string]: string }>({});
+
+    useEffect(() => {
+        if (!isOpen) {
+            setStep(1);
+            slideAnim.setValue(0);
+            setIsStudent(null);
+            setEmail("");
+            setFirstName("");
+            setLastName("");
+            setPhoneNumber("");
+            setPassword("");
+            setConfirmPassword("");
+            setErrors({});
+        }
+    }, [isOpen]);
+
+    useEffect(() => {
+        Animated.timing(slideAnim, {
+            toValue: -1 * (step - 1) * CONTENT_WIDTH,
+            duration: 300,
+            useNativeDriver: true,
+        }).start();
+    }, [step]);
+
+    const validateStep = (currentStep: number) => {
+        const newErrors: { [key: string]: string } = {};
+        let isValid = true;
+
+        if (currentStep === 2) {
+            if (!email.trim().endsWith("@lehigh.edu")) {
+                newErrors.email = "must end in @lehigh.edu";
+                isValid = false;
+            }
+        } else if (currentStep === 3) {
+            if (!firstName.trim()) {
+                newErrors.firstName = "first name is required";
+                isValid = false;
+            }
+            if (!lastName.trim()) {
+                newErrors.lastName = "last name is required";
+                isValid = false;
+            }
+            if (!phoneNumber.trim() || phoneNumber.replace(/\D/g, "").length < 10) {
+                newErrors.phoneNumber = "valid phone number required";
+                isValid = false;
+            }
+        } else if (currentStep === 4) {
+            if (password.length < 7) {
+                newErrors.password = "must be 7 character minimum";
+                isValid = false;
+            }
+            if (password !== confirmPassword) {
+                newErrors.confirmPassword = "passwords must match";
+                isValid = false;
+            }
+        }
+
+        setErrors(newErrors);
+        return isValid;
+    };
+
+    const handleContinue = async () => {
+        Keyboard.dismiss();
+        if (validateStep(step)) {
+            if (step === 2) {
+                // Check if email already exists before moving to step 3
+                try {
+                    const API_URL =
+                        process.env.EXPO_PUBLIC_API_URL || "http://localhost:8080";
+                    const res = await fetch(`${API_URL}/api/v1/auth/check-email`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ email }),
+                    });
+
+                    if (!res.ok) {
+                        const data = await res.json();
+                        setErrors({ email: data.error || "Email already in use" });
+                        return; // Stop here if email is taken
+                    } else {
+                        // Email is available
+                        setStep(3);
+                    }
+                } catch (err) {
+                    setErrors({ email: "Network error. Try again." });
+                    return;
+                }
+            } else if (step < 4) {
+                setStep(step + 1);
+            } else if (step === 4) {
+                try {
+                    const API_URL =
+                        process.env.EXPO_PUBLIC_API_URL || "http://localhost:8080";
+                    const res = await fetch(`${API_URL}/api/v1/auth/register`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            email,
+                            password,
+                            firstName: firstName.trim(),
+                            lastName: lastName.trim(),
+                            university: "Lehigh University",
+                            graduationYear: 2028,
+                            phoneNumber: phoneNumber.replace(/\D/g, ""),
+                        }),
+                    });
+                    if (!res.ok) {
+                        const data = await res.json();
+                        setErrors({ confirmPassword: data.error || "Registration failed" });
+                    } else {
+                        setStep(5);
+                    }
+                } catch (err) {
+                    setErrors({ confirmPassword: "Network error. Try again." });
+                }
+            } else {
+                router.replace("/(tabs)/home");
+            }
+        }
+    };
+
+    const handleBack = () => {
+        Keyboard.dismiss();
+        if (step > 1) {
+            setStep(step - 1);
+        } else {
+            onClose();
+        }
+    };
+
+    const getButtonText = () => {
+        if (step === 4) return "Set password";
+        if (step === 5) return "Get started";
+        return "Continue";
+    };
+
+    return (
+        <BottomSheet isOpen={isOpen} onClose={onClose}>
+            <View style={styles.sheetContent}>
+                {/* Header */}
+                <View style={styles.header}>
+                    <TouchableOpacity onPress={handleBack} style={styles.backButton}>
+                        <Ionicons name="chevron-back" size={24} color="black" />
+                    </TouchableOpacity>
+                    <Text style={styles.createAccountTitle}>Create an Account</Text>
+                </View>
+                <View style={styles.separator} />
+
+                {/* Steps */}
+                <View style={{ width: CONTENT_WIDTH, overflow: "hidden", flex: 1 }}>
+                    <Animated.View
+                        style={{
+                            flexDirection: "row",
+                            width: CONTENT_WIDTH * 5,
+                            transform: [{ translateX: slideAnim }],
+                            flex: 1,
+                        }}
+                    >
+                        {/* Step 1 */}
+                        <View style={{ width: CONTENT_WIDTH, paddingHorizontal: 4 }}>
+                            <Text style={styles.stepTitle}>Step 1.</Text>
+                            <Text style={styles.stepSubtitle}>Are you a student?</Text>
+                            <View style={styles.yesNoContainer}>
+                                <TouchableOpacity
+                                    style={[
+                                        styles.yesNoButton,
+                                        isStudent === true && styles.yesNoButtonSelected,
+                                    ]}
+                                    onPress={() => setIsStudent(true)}
+                                >
+                                    <Text
+                                        style={[
+                                            styles.yesNoText,
+                                            isStudent === true && styles.yesNoTextSelected,
+                                        ]}
+                                    >
+                                        Yes
+                                    </Text>
+                                </TouchableOpacity>
+                                <TouchableOpacity
+                                    style={[
+                                        styles.yesNoButton,
+                                        isStudent === false && styles.yesNoButtonSelected,
+                                    ]}
+                                    onPress={() => setIsStudent(false)}
+                                >
+                                    <Text
+                                        style={[
+                                            styles.yesNoText,
+                                            isStudent === false && styles.yesNoTextSelected,
+                                        ]}
+                                    >
+                                        No
+                                    </Text>
+                                </TouchableOpacity>
+                            </View>
+                        </View>
+
+                        {/* Step 2 */}
+                        <View style={{ width: CONTENT_WIDTH, paddingHorizontal: 4 }}>
+                            <Text style={styles.stepTitle}>Step 2.</Text>
+                            <Text style={styles.stepSubtitle}>Choose your organization</Text>
+                            <TouchableOpacity style={styles.orgButton}>
+                                <Text style={styles.orgButtonText}>Lehigh University</Text>
+                            </TouchableOpacity>
+                            <Text style={[styles.stepSubtitle, { marginTop: 24 }]}>
+                                Enter your Lehigh email
+                            </Text>
+                            <TextInput
+                                style={styles.input}
+                                placeholder="abc123@lehigh.edu"
+                                placeholderTextColor="#ccc"
+                                value={email}
+                                onChangeText={setEmail}
+                                autoCapitalize="none"
+                                keyboardType="email-address"
+                            />
+                            {errors.email && (
+                                <Text style={styles.errorText}>{errors.email}</Text>
+                            )}
+                        </View>
+
+                        {/* Step 3 */}
+                        <View style={{ width: CONTENT_WIDTH, paddingHorizontal: 4 }}>
+                            <Text style={styles.stepTitle}>Step 3.</Text>
+                            <Text style={styles.stepSubtitle}>Personal details</Text>
+                            <TextInput
+                                style={styles.input}
+                                placeholder="First Name"
+                                placeholderTextColor="#ccc"
+                                value={firstName}
+                                onChangeText={setFirstName}
+                            />
+                            {errors.firstName && (
+                                <Text style={styles.errorText}>{errors.firstName}</Text>
+                            )}
+
+                            <TextInput
+                                style={styles.input}
+                                placeholder="Last Name"
+                                placeholderTextColor="#ccc"
+                                value={lastName}
+                                onChangeText={setLastName}
+                            />
+                            {errors.lastName && (
+                                <Text style={styles.errorText}>{errors.lastName}</Text>
+                            )}
+
+                            <TextInput
+                                style={styles.input}
+                                placeholder="Phone Number"
+                                placeholderTextColor="#ccc"
+                                value={phoneNumber}
+                                onChangeText={setPhoneNumber}
+                                keyboardType="phone-pad"
+                            />
+                            {errors.phoneNumber && (
+                                <Text style={styles.errorText}>{errors.phoneNumber}</Text>
+                            )}
+                        </View>
+
+                        {/* Step 4 */}
+                        <View style={{ width: CONTENT_WIDTH, paddingHorizontal: 4 }}>
+                            <Text style={styles.stepTitle}>Step 4.</Text>
+                            <Text style={styles.stepSubtitle}>Choose a password</Text>
+                            <TextInput
+                                style={styles.input}
+                                placeholder="Choose a password"
+                                placeholderTextColor="#ccc"
+                                value={password}
+                                onChangeText={setPassword}
+                                secureTextEntry
+                            />
+                            {errors.password && (
+                                <Text style={styles.errorText}>{errors.password}</Text>
+                            )}
+                            <Text style={[styles.stepSubtitle, { marginTop: 24 }]}>
+                                Confirm your password
+                            </Text>
+                            <TextInput
+                                style={styles.input}
+                                placeholder="Confirm your password"
+                                placeholderTextColor="#ccc"
+                                value={confirmPassword}
+                                onChangeText={setConfirmPassword}
+                                secureTextEntry
+                            />
+                            {errors.confirmPassword && (
+                                <Text style={styles.errorText}>{errors.confirmPassword}</Text>
+                            )}
+                        </View>
+
+                        {/* Step 5 */}
+                        <View
+                            style={{
+                                width: CONTENT_WIDTH,
+                                paddingHorizontal: 4,
+                                alignItems: "center",
+                                justifyContent: "center",
+                            }}
+                        >
+                            <View style={{ alignItems: "center", marginTop: 40 }}>
+                                <Text style={{ fontSize: 80 }}>✔️</Text>
+                                <Text style={styles.welcomeText}>Welcome to Hive!</Text>
+                            </View>
+                        </View>
+                    </Animated.View>
+                </View>
+
+                {/* Continue Button — outside the flex steps area, always at bottom */}
+                <TouchableOpacity
+                    style={styles.continueButton}
+                    onPress={handleContinue}
+                    activeOpacity={0.8}
+                >
+                    <Text style={styles.continueButtonText}>{getButtonText()}</Text>
+                </TouchableOpacity>
+            </View>
+        </BottomSheet>
+    );
+}
+
+function LoginSheet({
+    isOpen,
+    onClose,
+}: {
+    isOpen: boolean;
+    onClose: () => void;
+}) {
+    const router = useRouter();
+    const [email, setEmail] = useState("");
+    const [password, setPassword] = useState("");
+    const [error, setError] = useState("");
+    const [isLoading, setIsLoading] = useState(false);
+
+    useEffect(() => {
+        if (!isOpen) {
+            setEmail("");
+            setPassword("");
+            setError("");
+        }
+    }, [isOpen]);
+
+    const handleLogin = async () => {
+        Keyboard.dismiss();
+        setError("");
+
+        if (!email || !password) {
+            setError("Please enter both email and password");
+            return;
+        }
+
+        setIsLoading(true);
+        try {
+            const API_URL =
+                process.env.EXPO_PUBLIC_API_URL || "http://localhost:8080";
+            const res = await fetch(`${API_URL}/api/v1/auth/login`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email, password }),
+            });
+
+            if (!res.ok) {
+                const data = await res.json();
+                setError(data.error || "Login failed");
+            } else {
+                router.replace("/(tabs)/home");
+            }
+        } catch (err) {
+            console.error("Login error", err);
+            setError("Network error. Please try again later.");
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    return (
+        <BottomSheet isOpen={isOpen} onClose={onClose}>
+            <View style={styles.sheetContent}>
+                <View style={[styles.header, { marginBottom: 20 }]}>
+                    <TouchableOpacity onPress={onClose} style={styles.backButton}>
+                        <Ionicons name="chevron-back" size={24} color="black" />
+                    </TouchableOpacity>
+                    <Text style={styles.createAccountTitle}>Log In</Text>
+                </View>
+
+                <View style={{ width: "100%" }}>
+                    <Text style={styles.stepSubtitle}>Email</Text>
+                    <TextInput
+                        style={styles.input}
+                        placeholder="abc123@lehigh.edu"
+                        placeholderTextColor="#ccc"
+                        value={email}
+                        onChangeText={setEmail}
+                        autoCapitalize="none"
+                        keyboardType="email-address"
+                    />
+
+                    <Text style={[styles.stepSubtitle, { marginTop: 16 }]}>Password</Text>
+                    <TextInput
+                        style={styles.input}
+                        placeholder="Your password"
+                        placeholderTextColor="#ccc"
+                        value={password}
+                        onChangeText={setPassword}
+                        secureTextEntry
+                    />
+
+                    {error ? <Text style={styles.errorText}>{error}</Text> : null}
+                </View>
+
+                <TouchableOpacity
+                    style={[styles.continueButton, { marginTop: "auto" }]}
+                    onPress={handleLogin}
+                    disabled={isLoading}
+                    activeOpacity={0.8}
+                >
+                    <Text style={styles.continueButtonText}>
+                        {isLoading ? "Logging in..." : "Log In"}
+                    </Text>
+                </TouchableOpacity>
+            </View>
+        </BottomSheet>
+    );
+}
 
 export default function SplashScreen() {
-    const router = useRouter();
-    const [mode, setMode] = useState<AuthMode>('landing');
-    const [signupStep, setSignupStep] = useState<SignupStep>(1);
-
-    // Form State
-    const [isStudent, setIsStudent] = useState<boolean | null>(null);
-    const [university, setUniversity] = useState<string>('');
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
-    const [confirmPassword, setConfirmPassword] = useState('');
-
-    const handleSignUpStart = () => {
-        setMode('signup');
-        setSignupStep(1);
-    };
-
-    const handleSignInStart = () => {
-        setMode('signin');
-    };
-
-    const renderLanding = () => (
-        <Animated.View
-            entering={FadeIn}
-            style={styles.landingContainer}
-        >
-            <TouchableOpacity style={styles.primaryButton} onPress={handleSignUpStart}>
-                <Text style={styles.primaryButtonText}>Sign Up</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity style={styles.secondaryButton} onPress={handleSignInStart}>
-                <Text style={styles.secondaryButtonText}>I have an account</Text>
-            </TouchableOpacity>
-        </Animated.View>
+    const [activeSheet, setActiveSheet] = useState<"signup" | "login" | null>(
+        null,
     );
+    const logoAnim = useRef(new Animated.Value(0)).current;
 
-    const renderSignUpStep1 = () => (
-        <Animated.View
-            entering={SlideInRight}
-            exiting={SlideOutLeft}
-            style={styles.formContainer}
-        >
-            <Text style={styles.stepTitle}>Create an Account</Text>
-            <View style={styles.divider} />
+    useEffect(() => {
+        Animated.timing(logoAnim, {
+            toValue: activeSheet ? 1 : 0,
+            duration: 300,
+            useNativeDriver: true,
+        }).start();
+    }, [activeSheet]);
 
-            <Text style={styles.stepIndicator}>Step 1.</Text>
-            <Text style={styles.questionText}>Are you a student?</Text>
+    const logoTranslateY = logoAnim.interpolate({
+        inputRange: [0, 1],
+        outputRange: [0, -height * 0.2],
+    });
 
-            <View style={styles.yesNoContainer}>
-                <TouchableOpacity
-                    style={[styles.optionButton, isStudent === true && styles.optionButtonSelected]}
-                    onPress={() => setIsStudent(true)}
-                >
-                    <Text style={[styles.optionText, isStudent === true && styles.optionTextSelected]}>Yes</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                    style={[styles.optionButton, isStudent === false && styles.optionButtonSelected]}
-                    onPress={() => setIsStudent(false)}
-                >
-                    <Text style={[styles.optionText, isStudent === false && styles.optionTextSelected]}>No</Text>
-                </TouchableOpacity>
-            </View>
-
-            {isStudent !== null && (
-                <TouchableOpacity style={styles.continueButton} onPress={() => setSignupStep(2)}>
-                    <Text style={styles.continueButtonText}>Continue</Text>
-                </TouchableOpacity>
-            )}
-        </Animated.View>
-    );
-
-    const renderSignUpStep2 = () => (
-        <Animated.View
-            entering={SlideInRight}
-            exiting={SlideOutLeft}
-            style={styles.formContainer}
-        >
-            <Text style={styles.stepTitle}>Create an Account</Text>
-            <View style={styles.divider} />
-
-            <Text style={styles.stepIndicator}>Step 2.</Text>
-            <Text style={styles.questionText}>Choose your organization</Text>
-
-            <TouchableOpacity style={styles.dropdownButton}>
-                <Text style={styles.dropdownText}>{university || 'Lehigh University'}</Text>
-                <Ionicons name="chevron-down" size={20} color="#007AFF" />
-            </TouchableOpacity>
-
-            <Text style={[styles.questionText, { marginTop: 20 }]}>Enter your Lehigh email</Text>
-            <Text style={styles.subLabel}>must end in @lehigh.edu</Text>
-
-            <TextInput
-                style={styles.input}
-                placeholder="abc123@lehigh.edu"
-                value={email}
-                onChangeText={setEmail}
-                autoCapitalize="none"
-                keyboardType="email-address"
-            />
-
-            <TouchableOpacity
-                style={styles.continueButton}
-                onPress={() => setSignupStep(3)}
-            >
-                <Text style={styles.continueButtonText}>Continue</Text>
-            </TouchableOpacity>
-        </Animated.View>
-    );
-
-    const renderSignUpStep3 = () => (
-        <Animated.View
-            entering={SlideInRight}
-            exiting={SlideOutLeft}
-            style={styles.formContainer}
-        >
-            <Text style={styles.stepTitle}>Create an Account</Text>
-            <View style={styles.divider} />
-
-            <Text style={styles.stepIndicator}>Step 3.</Text>
-
-            <Text style={styles.questionText}>Choose a password</Text>
-            <TextInput
-                style={styles.input}
-                placeholder="Choose a password"
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry
-            />
-            <Text style={styles.errorText}>must be 7 character minimum</Text>
-
-            <Text style={styles.questionText}>Confirm your password</Text>
-            <TextInput
-                style={styles.input}
-                placeholder="Confirm your password"
-                value={confirmPassword}
-                onChangeText={setConfirmPassword}
-                secureTextEntry
-            />
-            <Text style={styles.errorText}>passwords must match</Text>
-
-            <TouchableOpacity
-                style={styles.continueButton}
-                onPress={() => setSignupStep(4)}
-            >
-                <Text style={styles.continueButtonText}>Set password</Text>
-            </TouchableOpacity>
-        </Animated.View>
-    );
-
-    const renderSignUpSuccess = () => (
-        <Animated.View
-            entering={SlideInRight}
-            style={[styles.formContainer, { justifyContent: 'center', alignItems: 'center' }]}
-        >
-            <Text style={styles.stepTitle}>Create an Account</Text>
-            <View style={[styles.divider, { width: '100%' }]} />
-
-            <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-                <Ionicons name="checkmark-sharp" size={80} color="black" />
-                <Text style={styles.welcomeText}>Welcome to Hive!</Text>
-            </View>
-
-            <TouchableOpacity
-                style={[styles.continueButton, { width: '100%' }]}
-                onPress={() => router.replace('/(tabs)/home')}
-            >
-                <Text style={styles.continueButtonText}>Get started</Text>
-            </TouchableOpacity>
-        </Animated.View>
-    );
-
-    const renderSignIn = () => (
-        <Animated.View
-            entering={SlideInRight}
-            exiting={SlideOutLeft}
-            style={styles.formContainer}
-        >
-            <Text style={styles.stepTitle}>Sign in existing account</Text>
-            <View style={styles.divider} />
-
-            <Text style={styles.questionText}>Enter your email</Text>
-            <TextInput
-                style={styles.input}
-                placeholder="Enter your email"
-                value={email}
-                onChangeText={setEmail}
-                autoCapitalize="none"
-                keyboardType="email-address"
-            />
-
-            <Text style={styles.questionText}>Enter your password</Text>
-            <TextInput
-                style={styles.input}
-                placeholder="Enter your password"
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry
-            />
-
-            <TouchableOpacity
-                style={[styles.continueButton, { marginTop: 40 }]}
-                onPress={() => router.replace('/(tabs)/home')}
-            >
-                <Text style={styles.continueButtonText}>Sign in</Text>
-            </TouchableOpacity>
-        </Animated.View>
-    );
+    const openSignUp = () => setActiveSheet("signup");
+    const openLogin = () => setActiveSheet("login");
+    const closeSheet = () => setActiveSheet(null);
 
     return (
         <View style={styles.container}>
-            <Stack.Screen options={{ headerShown: false }} />
-            <StatusBar style="light" />
-
-            <KeyboardAvoidingView
-                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                style={styles.keyboardView}
+            <Animated.View
+                style={[
+                    styles.logoContainer,
+                    { transform: [{ translateY: logoTranslateY }] },
+                ]}
             >
-                <ScrollView contentContainerStyle={styles.scrollContent} scrollEnabled={false}>
+                <Image
+                    source={require("@/assets/images/primary-black.png")}
+                    style={styles.logo}
+                    resizeMode="contain"
+                />
+            </Animated.View>
 
-                    {/* Header Section */}
-                    {/* We need some top padding if we removed SafeAreaView */}
-                    <SafeAreaView style={styles.safeAreaTop}>
-                        <View style={[styles.header, mode !== 'landing' && styles.headerCollapsed]}>
-                            <Image
-                                source={require('@/assets/images/primary-black.png')}
-                                style={styles.logoImage}
-                                resizeMode="contain"
-                            />
-                            <Text style={styles.tagline}>Student Marketplace</Text>
-                        </View>
-                    </SafeAreaView>
+            <View style={styles.buttonContainer}>
+                <TouchableOpacity
+                    style={styles.button}
+                    onPress={openSignUp}
+                    activeOpacity={0.8}
+                >
+                    <Text style={styles.buttonText}>Sign Up</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                    style={styles.textButton}
+                    onPress={openLogin}
+                    activeOpacity={0.8}
+                >
+                    <Text style={styles.textButtonText}>I have an account</Text>
+                </TouchableOpacity>
+            </View>
 
-                    {/* Content Section */}
-                    <View style={styles.contentWrapper}>
-                        {mode === 'landing' ? renderLanding() : (
-                            <View style={styles.whiteSheet}>
-                                {mode === 'signup' && signupStep === 1 && renderSignUpStep1()}
-                                {mode === 'signup' && signupStep === 2 && renderSignUpStep2()}
-                                {mode === 'signup' && signupStep === 3 && renderSignUpStep3()}
-                                {mode === 'signup' && signupStep === 4 && renderSignUpSuccess()}
-                                {mode === 'signin' && renderSignIn()}
-                            </View>
-                        )}
-                    </View>
-
-                </ScrollView>
-            </KeyboardAvoidingView>
+            <SignUpSheet isOpen={activeSheet === "signup"} onClose={closeSheet} />
+            <LoginSheet isOpen={activeSheet === "login"} onClose={closeSheet} />
         </View>
     );
 }
@@ -281,198 +611,202 @@ export default function SplashScreen() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#FDB913',
-    },
-    keyboardView: {
-        flex: 1,
-    },
-    scrollContent: {
-        flexGrow: 1,
-    },
-    safeAreaTop: {
-        backgroundColor: 'transparent',
-        width: '100%',
-        alignItems: 'center',
-    },
-    header: {
-        alignItems: 'center',
-        paddingTop: 80,
-        paddingBottom: 40,
-        height: '45%',
-        justifyContent: 'center',
-    },
-    headerCollapsed: {
-        height: 'auto',
-        marginTop: -250,
-        paddingTop: 20,
-        paddingBottom: 90,
-        flex: 0,
-    },
-    logoImage: {
-        marginTop: 300,
-        width: 300,
-        height: 120,
-        marginBottom: 0,
-    },
-    tagline: {
-        fontSize: 18,
-        marginTop: 10,
-        color: '#1a1a1a',
-        fontWeight: '500',
-    },
-    contentWrapper: {
-        flex: 1,
-        justifyContent: 'flex-end',
-    },
-    whiteSheet: {
-        backgroundColor: 'white',
-        borderTopLeftRadius: 30,
-        borderTopRightRadius: 30,
-        paddingHorizontal: 24,
-        paddingTop: 32,
+        backgroundColor: Colors.light.amber,
+        justifyContent: "flex-end",
+        alignItems: "center",
         paddingBottom: 80,
-        flex: 1,
     },
-    landingContainer: {
+    logoContainer: {
+        position: "absolute",
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 200,
+        justifyContent: "center",
+        alignItems: "center",
+    },
+    logo: {
+        width: 250,
+        height: 100,
+    },
+    buttonContainer: {
+        width: "100%",
         paddingHorizontal: 40,
-        paddingBottom: 60,
-        alignItems: 'center',
-        width: '100%',
+        gap: 16,
+        zIndex: 1,
+        marginBottom: 20,
     },
-    primaryButton: {
-        backgroundColor: '#826518',
-        paddingVertical: 16,
+    button: {
+        backgroundColor: Colors.light.darkButton,
+        paddingVertical: 18,
         borderRadius: 30,
-        width: '100%',
-        alignItems: 'center',
-        marginBottom: 16,
-        shadowColor: '#000',
+        alignItems: "center",
+        shadowColor: "#000",
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.1,
         shadowRadius: 4,
-        elevation: 2,
+        elevation: 3,
     },
-    primaryButtonText: {
-        color: 'white',
+    buttonText: {
+        color: "white",
         fontSize: 18,
-        fontWeight: '600',
+        fontWeight: "600",
+        letterSpacing: 0.5,
     },
-    secondaryButton: {
-        paddingVertical: 12,
+    textButton: {
+        alignItems: "center",
+        paddingVertical: 10,
     },
-    secondaryButtonText: {
-        color: 'white',
+    textButtonText: {
+        color: "rgba(255,255,255,0.8)",
         fontSize: 16,
-        fontWeight: '500',
     },
-    formContainer: {
+    bottomSheet: {
+        position: "absolute",
+        bottom: 0,
+        left: 0,
+        right: 0,
+        height: "65%",
+        backgroundColor: "white",
+        borderTopLeftRadius: 30,
+        borderTopRightRadius: 30,
+        padding: 24,
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: -4 },
+        shadowOpacity: 0.25,
+        shadowRadius: 8,
+        elevation: 5,
+        zIndex: 10,
+    },
+    sheetContent: {
         flex: 1,
+        alignItems: "center",
+        width: "100%",
+    },
+    sheetTitle: {
+        fontSize: 24,
+        fontWeight: "bold",
+        marginBottom: 8,
+        color: "#1a1a1a",
+    },
+    sheetText: {
+        fontSize: 16,
+        color: "#666",
+        textAlign: "center",
+        marginBottom: 32,
+    },
+    continueButton: {
+        backgroundColor: Colors.light.amber,
+        paddingVertical: 16,
+        paddingHorizontal: 32,
+        borderRadius: 30,
+        width: "100%",
+        alignItems: "center",
+        marginTop: 12,
+        marginBottom: 8,
+    },
+    continueButtonText: {
+        color: "white",
+        fontSize: 18,
+        fontWeight: "600",
+    },
+    header: {
+        flexDirection: "row",
+        alignItems: "center",
+        width: "100%",
+        marginBottom: 8,
+    },
+    backButton: {
+        padding: 4,
+        marginRight: 8,
+    },
+    separator: {
+        height: 1,
+        backgroundColor: "#E5E5E5",
+        width: "100%",
+        marginBottom: 20,
+    },
+    createAccountTitle: {
+        fontSize: 20,
+        fontWeight: "600",
     },
     stepTitle: {
-        fontSize: 20,
-        fontWeight: '600',
-        marginBottom: 12,
-        color: '#000',
-    },
-    divider: {
-        height: 1,
-        backgroundColor: '#E0E0E0',
-        marginBottom: 20,
-        width: '100%',
-    },
-    stepIndicator: {
-        fontSize: 22,
-        fontWeight: 'bold',
+        fontSize: 32,
+        fontWeight: "bold",
         marginBottom: 8,
-        color: '#000',
     },
-    questionText: {
-        fontSize: 18,
-        fontWeight: '600',
-        marginBottom: 12,
-        color: '#000',
+    stepSubtitle: {
+        fontSize: 20,
+        fontWeight: "600",
+        marginBottom: 16,
+    },
+    inputHelper: {
+        fontSize: 12,
+        color: "#666",
+        marginBottom: 4,
+        fontStyle: "italic",
+    },
+    inputHelperRed: {
+        fontSize: 12,
+        color: "#d32f2f",
+        marginTop: -8,
+        marginBottom: 10,
+    },
+    errorText: {
+        fontSize: 12,
+        color: "#d32f2f",
+        marginTop: -4,
+        marginBottom: 8,
+    },
+    input: {
+        width: "100%",
+        backgroundColor: "#f5f5f5",
+        padding: 16,
+        borderRadius: 12,
+        fontSize: 16,
+        marginBottom: 16,
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.05,
+        shadowRadius: 2,
     },
     yesNoContainer: {
-        flexDirection: 'row',
+        flexDirection: "row",
         gap: 16,
         marginTop: 10,
     },
-    optionButton: {
-        backgroundColor: '#EAAA00',
+    yesNoButton: {
+        backgroundColor: "#e0e0e0",
         paddingVertical: 12,
-        paddingHorizontal: 24,
+        paddingHorizontal: 30,
         borderRadius: 25,
-        minWidth: 80,
-        alignItems: 'center',
     },
-    optionButtonSelected: {
-        backgroundColor: '#CD9600',
-        borderWidth: 2,
-        borderColor: '#8B6B28',
+    yesNoButtonSelected: {
+        backgroundColor: Colors.light.darkButton,
     },
-    optionText: {
-        color: 'white',
-        fontWeight: 'bold',
+    yesNoText: {
         fontSize: 16,
+        fontWeight: "600",
+        color: "black",
     },
-    optionTextSelected: {
-        color: 'white',
+    yesNoTextSelected: {
+        color: "white",
     },
-    continueButton: {
-        backgroundColor: '#FDB913',
-        paddingVertical: 16,
-        borderRadius: 30,
-        alignItems: 'center',
-        marginTop: 'auto',
+    orgButton: {
+        borderWidth: 1,
+        borderColor: Colors.light.amber,
+        padding: 12,
+        borderRadius: 25,
+        alignSelf: "flex-start",
         marginBottom: 20,
     },
-    continueButtonText: {
-        color: 'white',
-        fontSize: 18,
-        fontWeight: 'bold',
-    },
-    dropdownButton: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        borderWidth: 1,
-        borderColor: '#EAAA00',
-        borderRadius: 25,
-        paddingHorizontal: 20,
-        paddingVertical: 14,
-        backgroundColor: 'white',
-    },
-    dropdownText: {
-        fontSize: 16,
-        color: '#007AFF', // Blue text as in mockup
-    },
-    subLabel: {
-        fontSize: 12,
-        color: '#666',
-        marginTop: -8,
-        marginBottom: 8,
-        fontStyle: 'italic',
-    },
-    input: {
-        backgroundColor: '#F5F5F5',
-        borderRadius: 25,
-        paddingHorizontal: 20,
-        paddingVertical: 14,
-        fontSize: 16,
-        borderWidth: 1,
-        borderColor: '#E0E0E0',
-        marginBottom: 8,
-    },
-    errorText: {
-        color: 'red',
-        fontSize: 10,
-        marginBottom: 16,
-        marginLeft: 10,
+    orgButtonText: {
+        color: "#007AFF",
+        fontWeight: "600",
     },
     welcomeText: {
         fontSize: 24,
-        fontWeight: 'bold',
+        fontWeight: "bold",
         marginTop: 20,
-        marginBottom: 40,
     },
 });

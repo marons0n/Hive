@@ -30,5 +30,137 @@ model User {
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
+  listings       Listing[]
+  buyerReviews   Review[]       @relation("BuyerReviews")
+  sellerReviews  Review[]       @relation("SellerReviews")
+  favorites      Favorite[]
+  recentSearches RecentSearch[]
+  recentViewed   RecentViewed[]
+
   @@map("users")
+}
+
+enum ListingType {
+  ITEM
+  SERVICE
+}
+
+enum ListingStatus {
+  ACTIVE
+  SOLD
+  INACTIVE
+}
+
+model Listing {
+  id          Int           @id @default(autoincrement())
+  userId      Int
+  title       String
+  description String
+  price       String
+  type        ListingType
+  isTradable  Boolean
+  status      ListingStatus
+  viewsCount  Int           @default(0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  soldAt      DateTime?
+
+  user              User              @relation(fields: [userId], references: [id])
+  reviews           Review[]
+  favorites         Favorite[]
+  recentViewed      RecentViewed[]
+  listingCategories ListingCategory[]
+  listingImages     ListingImage[]
+
+  @@map("listings")
+}
+
+model Review {
+  id        Int      @id @default(autoincrement())
+  buyerId   Int
+  sellerId  Int
+  listingId Int
+  rating    Float
+  comment   String?
+  createdAt DateTime @default(now())
+
+  buyer   User    @relation("BuyerReviews", fields: [buyerId], references: [id])
+  seller  User    @relation("SellerReviews", fields: [sellerId], references: [id])
+  listing Listing @relation(fields: [listingId], references: [id])
+
+  @@unique([buyerId, sellerId, listingId])
+  @@map("reviews")
+}
+
+model Favorite {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  listingId Int
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id])
+  listing Listing @relation(fields: [listingId], references: [id])
+
+  @@unique([userId, listingId])
+  @@map("favorites")
+}
+
+model RecentSearch {
+  id             Int      @id @default(autoincrement())
+  userId         Int
+  searchContents String
+  searchedAt     DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("recent_searches")
+}
+
+model RecentViewed {
+  id         Int       @id @default(autoincrement())
+  userId     Int
+  listingId  Int
+  clickedOn  DateTime  @default(now())
+  clickedOff DateTime?
+  timeSpent  Int?
+
+  user    User    @relation(fields: [userId], references: [id])
+  listing Listing @relation(fields: [listingId], references: [id])
+
+  @@map("recent_viewed")
+}
+
+model Category {
+  id          Int     @id @default(autoincrement())
+  name        String
+  description String?
+
+  listingCategories ListingCategory[]
+
+  @@map("categories")
+}
+
+model ListingCategory {
+  listingId    Int
+  categoryId   Int
+  displayOrder Int
+
+  listing  Listing  @relation(fields: [listingId], references: [id])
+  category Category @relation(fields: [categoryId], references: [id])
+
+  @@id([listingId, categoryId])
+  @@map("listing_categories")
+}
+
+model ListingImage {
+  id           Int      @id @default(autoincrement())
+  listingId    Int
+  imageUrl     String
+  thumbnailUrl String?
+  displayOrder Int
+  createdAt    DateTime @default(now())
+
+  listing Listing @relation(fields: [listingId], references: [id])
+
+  @@map("listing_images")
 }

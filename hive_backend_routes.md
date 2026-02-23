@@ -41,8 +41,7 @@ Cookie: JSESSIONID=<session_id>
   "lastName": "Doe",
   "university": "Lehigh University",
   "graduationYear": 2026,
-  "phoneNumber": "+1234567890",
-  
+  "phoneNumber": "+1234567890"
 }
 ```
 

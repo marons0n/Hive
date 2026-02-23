@@ -16,6 +16,9 @@ export const Colors = {
     icon: '#687076',
     tabIconDefault: '#687076',
     tabIconSelected: '#000000',
+    amber: '#FDB913',
+    darkButton: '#826518',
+
   },
   dark: {
     text: '#ECEDEE',
