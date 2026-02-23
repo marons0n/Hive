@@ -1,0 +1,224 @@
+import { View, StyleSheet, TouchableOpacity, Image, ScrollView, useColorScheme, ActivityIndicator } from 'react-native';
+import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { ThemedText } from '@/components/themed-text';
+import { IconSymbol } from '@/components/ui/icon-symbol';
+
+const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ? `${process.env.EXPO_PUBLIC_API_URL}/api/v1` : 'http://localhost:8080/api/v1';
+
+export default function ListingDetailScreen() {
+    const { id } = useLocalSearchParams();
+    const router = useRouter();
+    const [listing, setListing] = useState<any>(null);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchListing = async () => {
+            try {
+                setLoading(true);
+                const res = await fetch(`${API_BASE_URL}/listings/${id}`);
+                const data = await res.json();
+                if (data) setListing(data);
+            } catch (err) {
+                console.error('Error fetching listing details:', err);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        if (id) {
+            fetchListing();
+        }
+    }, [id]);
+
+    if (loading) {
+        return (
+            <SafeAreaView style={styles.loadingContainer}>
+                <Stack.Screen options={{ headerShown: false }} />
+                <ActivityIndicator size="large" color="#F4B400" />
+            </SafeAreaView>
+        );
+    }
+
+    if (!listing) {
+        return (
+            <SafeAreaView style={styles.loadingContainer}>
+                <Stack.Screen options={{ headerShown: false }} />
+                <ThemedText>Listing not found!</ThemedText>
+                <TouchableOpacity onPress={() => router.back()} style={{ marginTop: 20 }}>
+                    <ThemedText style={{ color: '#F4B400' }}>Go Back</ThemedText>
+                </TouchableOpacity>
+            </SafeAreaView>
+        );
+    }
+
+    const imageUrl = listing.images && listing.images.length > 0 ? listing.images[0].imageUrl : null;
+
+    return (
+        <SafeAreaView style={styles.container} edges={['top']}>
+            <Stack.Screen options={{ headerShown: false }} />
+            {/* Header */}
+            <View style={styles.header}>
+                <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+                    <IconSymbol name="chevron.left" size={28} color="#000" />
+                </TouchableOpacity>
+            </View>
+
+            <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+                {/* Image */}
+                {imageUrl ? (
+                    <Image source={{ uri: imageUrl }} style={styles.imagePlaceholder} />
+                ) : (
+                    <View style={styles.imagePlaceholder} />
+                )}
+
+                {/* Title and Price */}
+                <ThemedText style={styles.title}>{listing.title}</ThemedText>
+                <ThemedText style={styles.price}>{listing.price}</ThemedText>
+
+                {/* User Info */}
+                <View style={styles.userInfoContainer}>
+                    <View style={styles.userLeft}>
+                        <View style={styles.userAvatarPlaceholder}>
+                            {listing.userProfilePicture ? (
+                                <Image source={{ uri: listing.userProfilePicture }} style={styles.userAvatarImage} />
+                            ) : (
+                                <IconSymbol name="person.fill" size={24} color="#000" />
+                            )}
+                        </View>
+                        <ThemedText style={styles.userName}>{listing.userName}</ThemedText>
+                    </View>
+                    <TouchableOpacity style={styles.messageButton}>
+                        <ThemedText style={styles.messageButtonText}>Message</ThemedText>
+                    </TouchableOpacity>
+                </View>
+
+                {/* Description */}
+                <ThemedText style={styles.description}>
+                    {listing.description}
+                </ThemedText>
+
+                {/* Action Buttons */}
+                <View style={styles.actionButtonsContainer}>
+                    <TouchableOpacity style={styles.primaryAction}>
+                        <ThemedText style={styles.primaryActionText}>Buy</ThemedText>
+                    </TouchableOpacity>
+                    <TouchableOpacity style={styles.primaryAction}>
+                        <ThemedText style={styles.primaryActionText}>Trade</ThemedText>
+                    </TouchableOpacity>
+                </View>
+            </ScrollView>
+        </SafeAreaView>
+    );
+}
+
+const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        backgroundColor: '#fff',
+    },
+    loadingContainer: {
+        flex: 1,
+        backgroundColor: '#fff',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    header: {
+        paddingHorizontal: 24,
+        paddingVertical: 12,
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+    backButton: {
+        padding: 8,
+        marginLeft: -16,
+    },
+    scrollContent: {
+        paddingHorizontal: 24,
+        paddingBottom: 100,
+    },
+    imagePlaceholder: {
+        width: '100%',
+        height: 320,
+        backgroundColor: '#D9D9D9',
+        borderRadius: 16,
+        marginBottom: 16,
+    },
+    title: {
+        fontSize: 28,
+        fontWeight: '700',
+        color: '#000',
+        marginBottom: 8,
+    },
+    price: {
+        fontSize: 18,
+        fontWeight: '700',
+        color: '#000',
+        marginBottom: 28,
+    },
+    userInfoContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginBottom: 24,
+    },
+    userLeft: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginRight: 16,
+    },
+    userAvatarPlaceholder: {
+        width: 32,
+        height: 32,
+        borderRadius: 16,
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginRight: 10,
+        overflow: 'hidden',
+    },
+    userAvatarImage: {
+        width: '100%',
+        height: '100%',
+    },
+    userName: {
+        fontSize: 16,
+        fontWeight: '600',
+        color: '#000',
+    },
+    messageButton: {
+        backgroundColor: '#F4B400',
+        paddingHorizontal: 16,
+        paddingVertical: 8,
+        borderRadius: 20,
+    },
+    messageButtonText: {
+        color: '#FFF',
+        fontSize: 14,
+        fontWeight: '600',
+    },
+    description: {
+        fontSize: 16,
+        lineHeight: 24,
+        color: '#000',
+        fontWeight: '400',
+        marginBottom: 40,
+    },
+    actionButtonsContainer: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        gap: 16,
+    },
+    primaryAction: {
+        flex: 1,
+        backgroundColor: '#F4B400',
+        height: 60,
+        borderRadius: 30,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    primaryActionText: {
+        color: '#FFF',
+        fontSize: 18,
+        fontWeight: '600',
+    },
+});

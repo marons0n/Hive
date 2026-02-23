@@ -21,26 +21,9 @@ import { Colors } from '@/constants/theme';
 
 const { width } = Dimensions.get('window');
 
-// Mock Data
-const CATEGORIES = [
-  { id: '1', label: 'Clothes' },
-  { id: '2', label: 'Textbooks' },
-  { id: '3', label: 'Furniture' },
-  { id: '4', label: 'Electronics' },
-  { id: '5', label: 'Services' },
-];
+import { useEffect } from 'react';
 
-const RECENTLY_VIEWED = [
-  { id: '1', title: 'Product 1', price: '$45', image: null }, // Placeholder image
-  { id: '2', title: 'Service 2', price: '$7/hr', image: null },
-  { id: '3', title: 'Product 3', price: '$22', image: null },
-];
-
-const FOR_YOU_ITEMS = [
-  { id: '4', title: 'Product 4', price: '$45', image: null },
-  { id: '5', title: 'Calculus Textbook', price: '$30', image: null },
-  { id: '6', title: 'Desk Lamp', price: '$15', image: null },
-];
+const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ? `${process.env.EXPO_PUBLIC_API_URL}/api/v1` : 'http://localhost:8080/api/v1';
 
 export default function HomeScreen() {
   const colorScheme = useColorScheme();
@@ -49,19 +32,51 @@ export default function HomeScreen() {
   const backgroundColor = useThemeColor({}, 'background');
 
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
+  const [categories, setCategories] = useState<any[]>([]);
+  const [recentlyViewed, setRecentlyViewed] = useState<any[]>([]);
+  const [forYouItems, setForYouItems] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchHomeData = async () => {
+      try {
+        setLoading(true);
+        // Fetch Categories
+        const catRes = await fetch(`${API_BASE_URL}/categories`);
+        const catData = await catRes.json();
+        if (catData?.categories) setCategories(catData.categories);
+
+        // Fetch Recently Viewed
+        const rvRes = await fetch(`${API_BASE_URL}/listings/recently-viewed`);
+        const rvData = await rvRes.json();
+        if (rvData?.listings) setRecentlyViewed(rvData.listings);
+
+        // Fetch For You List (All listings for now)
+        const forYouRes = await fetch(`${API_BASE_URL}/listings?size=10`);
+        const forYouData = await forYouRes.json();
+        if (forYouData?.content) setForYouItems(forYouData.content);
+
+      } catch (err) {
+        console.error('Error fetching home data:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchHomeData();
+  }, []);
 
   // Header logo - using require for local assets if available
   // Note: user mentioned lehigh2x but it wasn't found, using a placeholder icon for now.
   const hiveLogo = require('@/assets/images/primary-black-2x.png');
   const lehighLogo = require('@/assets/images/lehigh-2x.png');
 
-  const renderCategoryPill = (item: typeof CATEGORIES[0]) => {
-    const isActive = item.id === activeCategory;
+  const renderCategoryPill = (item: any) => {
+    const isActive = item.id.toString() === activeCategory;
 
     return (
       <TouchableOpacity
         key={item.id}
-        onPress={() => setActiveCategory(isActive ? null : item.id)}
+        onPress={() => setActiveCategory(isActive ? null : item.id.toString())}
         style={[
           styles.categoryPill,
           isActive ? styles.categoryPillActive : styles.categoryPillInactive,
@@ -73,7 +88,7 @@ export default function HomeScreen() {
             isActive ? styles.categoryTextActive : styles.categoryTextInactive,
           ]}
         >
-          {item.label}
+          {item.name}
         </ThemedText>
         {isActive && (
           <IconSymbol
@@ -87,15 +102,23 @@ export default function HomeScreen() {
     );
   };
 
-  const renderRecentItem = ({ item }: { item: typeof RECENTLY_VIEWED[0] }) => (
-    <View style={styles.recentItemContainer}>
-      <View style={styles.recentItemImagePlaceholder} />
+  const renderRecentItem = ({ item }: { item: any }) => (
+    <TouchableOpacity
+      style={styles.recentItemContainer}
+      onPress={() => router.push(`/listing/${item.id}`)}
+      activeOpacity={0.8}
+    >
+      {item.thumbnailUrl ? (
+        <Image style={styles.recentItemImagePlaceholder} source={{ uri: item.thumbnailUrl }} />
+      ) : (
+        <View style={styles.recentItemImagePlaceholder} />
+      )}
       <ThemedText style={styles.itemTitle} numberOfLines={1}>{item.title}</ThemedText>
       <ThemedText style={styles.itemPrice}>{item.price}</ThemedText>
-    </View>
+    </TouchableOpacity>
   );
 
-  const renderForYouItem = ({ item }: { item: typeof FOR_YOU_ITEMS[0] }) => (
+  const renderForYouItem = ({ item }: { item: any }) => (
     <View style={styles.forYouItemContainer}>
       <View style={styles.forYouImagePlaceholder} />
       <View style={styles.forYouDetails}>
@@ -137,7 +160,7 @@ export default function HomeScreen() {
           contentContainerStyle={styles.categoriesContainer}
           style={styles.categoriesScroll}
         >
-          {CATEGORIES.map(renderCategoryPill)}
+          {categories.map(renderCategoryPill)}
         </ScrollView>
 
         {/* Recently Viewed */}
@@ -151,9 +174,9 @@ export default function HomeScreen() {
         <FlatList
           horizontal
           showsHorizontalScrollIndicator={false}
-          data={RECENTLY_VIEWED}
+          data={recentlyViewed}
           renderItem={renderRecentItem}
-          keyExtractor={item => item.id}
+          keyExtractor={item => item.id.toString()}
           contentContainerStyle={styles.recentList}
           style={{ marginBottom: 24 }}
         />
@@ -164,14 +187,23 @@ export default function HomeScreen() {
         </View>
 
         <View style={styles.forYouList}>
-          {FOR_YOU_ITEMS.map((item) => (
-            <View key={item.id} style={styles.forYouItemContainer}>
-              <View style={styles.forYouImagePlaceholder} />
+          {forYouItems.map((item) => (
+            <TouchableOpacity
+              key={item.id.toString()}
+              style={styles.forYouItemContainer}
+              onPress={() => router.push(`/listing/${item.id}`)}
+              activeOpacity={0.9}
+            >
+              {item.images && item.images[0]?.thumbnailUrl ? (
+                <Image style={styles.forYouImagePlaceholder} source={{ uri: item.images[0].thumbnailUrl }} />
+              ) : (
+                <View style={styles.forYouImagePlaceholder} />
+              )}
               <View style={styles.forYouDetails}>
                 <ThemedText style={styles.forYouTitle} numberOfLines={1}>{item.title}</ThemedText>
                 <ThemedText style={styles.itemPrice}>{item.price}</ThemedText>
               </View>
-            </View>
+            </TouchableOpacity>
           ))}
         </View>
 
