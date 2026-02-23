@@ -5,6 +5,8 @@ import session from 'express-session';
 import connectPgSimple from 'connect-pg-simple';
 import pg from 'pg';
 import authRoutes from './routes/authRoutes';
+import categoryRoutes from './routes/categoryRoutes';
+import listingRoutes from './routes/listingRoutes';
 
 const app = express();
 const PORT = process.env.PORT || 8080;
@@ -42,6 +44,8 @@ app.use(session({
 
 // Routes
 app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/categories', categoryRoutes);
+app.use('/api/v1/listings', listingRoutes);
 
 // Health Check
 app.get('/health', (req, res) => {
