@@ -44,8 +44,15 @@ app.use(session({
 app.use('/api/v1/auth', authRoutes);
 
 // Health Check
-app.get('/health', (req, res) => {
-    res.status(200).json({ status: 'ok' });
+app.get('/health', async (req, res) => {
+  try {
+    // quick DB ping
+    const r = await pgPool.query('SELECT 1 as ok');
+    res.status(200).json({ status: 'ok', db: 'connected', result: r.rows[0] });
+  } catch (e: any) {
+    // still return 200 so nginx healthchecks won't freak out
+    res.status(200).json({ status: 'ok', db: 'not connected', error: e?.message ?? String(e) });
+  }
 });
 app.get("/", (req, res) => {
   res.status(200).send("Hive backend is running");
