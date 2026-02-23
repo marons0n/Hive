@@ -1,4 +1,4 @@
-FROM node:20-alpine
+FROM node:22-alpine
 
 WORKDIR /app/backend
 
@@ -10,7 +10,7 @@ RUN npm ci
 COPY backend/ ./
 
 # Build TypeScript -> dist
-RUN npm run build
+RUN npm run prisma:generate && npm run build
 
 # Dokku provides $PORT; app must listen on process.env.PORT
 CMD ["npm", "start"]
