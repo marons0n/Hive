@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/secondary-logo.png" alt="Hive Logo" width="200" />
+  <img src="documentation/secondary-logo.png" alt="Hive Logo" width="200" />
 </div>
 
 <h1 align="center">Hive - Student Marketplace</h1>
