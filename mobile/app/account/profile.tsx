@@ -1,21 +1,34 @@
 import React, { useState } from 'react';
 import { StyleSheet, View, Text, SafeAreaView, TouchableOpacity, Image, TextInput, ScrollView } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 
 export default function AccountDetailScreen() {
     const router = useRouter();
     const [isEditMode, setIsEditMode] = useState(false);
     const [bio, setBio] = useState('Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.');
+    const [profileImage, setProfileImage] = useState<string | null>(null);
 
     const handleBioChange = (text: string) => {
         setBio(text);
         console.log('Bio edited: ', text);
     };
 
-    const handleProfilePicEdit = () => {
+    const handleProfilePicEdit = async () => {
         if (isEditMode) {
             console.log('Profile picture clicked for edit');
+            const result = await ImagePicker.launchImageLibraryAsync({
+                mediaTypes: ['images'],
+                allowsEditing: true,
+                aspect: [1, 1],
+                quality: 0.8,
+            });
+
+            if (!result.canceled) {
+                setProfileImage(result.assets[0].uri);
+                console.log('Profile picture updated! New URI: ', result.assets[0].uri);
+            }
         }
     };
 
@@ -60,7 +73,7 @@ export default function AccountDetailScreen() {
                     >
                         <View style={[styles.avatarContainer, isEditMode && styles.editBorderAvatar]}>
                             <Image
-                                source={require('@/assets/images/user.png')}
+                                source={profileImage ? { uri: profileImage } : require('@/assets/images/user.png')}
                                 style={styles.avatarImage}
                             />
                         </View>
@@ -98,9 +111,9 @@ export default function AccountDetailScreen() {
                     <View style={[styles.halfCard, isEditMode ? styles.editBorder : styles.viewBg]}>
                         <Text style={styles.sectionTitle}>My Listings</Text>
                         <View style={styles.listingsPlaceholder}>
-                            <View style={[styles.listingCircle, styles.circle1]} />
+                            {/* <View style={[styles.listingCircle, styles.circle1]} />
                             <View style={[styles.listingCircle, styles.circle2]} />
-                            <View style={[styles.listingCircle, styles.circle3]} />
+                            <View style={[styles.listingCircle, styles.circle3]} /> */}
                         </View>
                     </View>
                 </View>

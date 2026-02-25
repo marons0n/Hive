@@ -143,13 +143,14 @@ const styles = StyleSheet.create({
         height: 320,
         backgroundColor: '#D9D9D9',
         borderRadius: 16,
-        marginBottom: 16,
+        marginBottom: 20,
     },
     title: {
         fontSize: 28,
         fontWeight: '700',
         color: '#000',
         marginBottom: 8,
+        paddingTop: 5,
     },
     price: {
         fontSize: 18,
