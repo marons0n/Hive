@@ -13,6 +13,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useThemeColor } from '@/hooks/use-theme-color';
+import { Colors } from '@/constants/theme';
+import { Typography } from '@/constants/typography';
 
 const MOCK_LISTINGS = [
     { id: '1', title: 'Queen Bed frame - white', price: 100 },
@@ -26,14 +28,13 @@ export default function SearchScreen() {
 
     // Keep theme hook for future use (e.g., dark mode variants), but we currently follow Figma colors.
     useThemeColor({}, 'text');
-    // Screenshot uses a warm, very light background.
+    const isDark = colorScheme === 'dark';
     // Force the Figma background even if the device is in dark mode.
-    const backgroundColor = '#F5F9EA';
+    const backgroundColor = Colors.light.screenBackground;
+    const ink = Colors.light.ink;
 
-    const ink = '#141413';
-
-    const iconColor = colorScheme === 'dark' ? '#C7C7C7' : ink;
-    const placeholderColor = colorScheme === 'dark' ? '#8A8A8A' : ink;
+    const iconColor = isDark ? '#C7C7C7' : ink;
+    const placeholderColor = isDark ? '#8A8A8A' : ink;
 
     const handleSearch = () => {
         Keyboard.dismiss();
@@ -48,15 +49,14 @@ export default function SearchScreen() {
         if (!q) return MOCK_LISTINGS;
         return MOCK_LISTINGS.filter((l) => l.title.toLowerCase().includes(q));
     }, [searchQuery]);
-
     const renderListingItem = ({ item }: { item: typeof MOCK_LISTINGS[0] }) => (
         <View style={styles.listingItem}>
             <View style={styles.listingImagePlaceholder} />
             <View style={styles.listingRow}>
-                <ThemedText style={styles.listingTitle} numberOfLines={2}>
+                <ThemedText style={Typography.listingTitle} numberOfLines={2}>
                     {item.title}
                 </ThemedText>
-                <ThemedText style={styles.listingPrice}>${item.price}</ThemedText>
+                <ThemedText style={Typography.listingPrice}>${item.price}</ThemedText>
             </View>
         </View>
     );
@@ -67,7 +67,7 @@ export default function SearchScreen() {
                 <View style={styles.searchBarContainer}>
                     <IconSymbol name="magnifyingglass" size={20} color={iconColor} style={styles.searchIcon} />
                     <TextInput
-                        style={[styles.searchInput, { color: '#EEAC11' }]}
+                        style={[styles.searchInput, Typography.searchInput]}
                         placeholder="Bedframe"
                         placeholderTextColor={placeholderColor}
                         value={searchQuery}
@@ -124,7 +124,7 @@ const styles = StyleSheet.create({
         height: 46,
         backgroundColor: '#F4F4F4',
         borderWidth: 2,
-        borderColor: '#EEAC11',
+    borderColor: Colors.light.accent,
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 6 },
         shadowOpacity: 0.06,
@@ -137,7 +137,6 @@ const styles = StyleSheet.create({
     },
     searchInput: {
         flex: 1,
-        fontSize: 16,
         height: '100%',
     },
     trailingButton: {
@@ -159,7 +158,7 @@ const styles = StyleSheet.create({
         marginBottom: 12,
         backgroundColor: '#E3E3E3',
         borderWidth: 2,
-        borderColor: '#141413',
+        borderColor: Colors.light.ink,
     },
     listingRow: {
         flexDirection: 'row',
@@ -167,18 +166,12 @@ const styles = StyleSheet.create({
         alignItems: 'flex-start',
     },
     listingTitle: {
-        fontSize: 22,
         flex: 1,
         marginRight: 16,
-        fontWeight: '600',
-        color: '#EEAC11',
-        // If Satoshi isn't loaded in the app yet, React Native will fall back gracefully.
-        fontFamily: 'Satoshi',
+        ...Typography.listingTitle,
     },
     listingPrice: {
-        fontSize: 24,
-        fontWeight: '600',
-        color: '#141413',
+        ...Typography.listingPrice,
     },
     emptyState: {
         paddingTop: 24,
