@@ -1,0 +1,284 @@
+import React, { useState } from 'react';
+import { StyleSheet, View, Text, SafeAreaView, TouchableOpacity, Image, TextInput, ScrollView } from 'react-native';
+import { Stack, useRouter } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
+import { IconSymbol } from '@/components/ui/icon-symbol';
+
+export default function AccountDetailScreen() {
+    const router = useRouter();
+    const [isEditMode, setIsEditMode] = useState(false);
+    const [bio, setBio] = useState('Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.');
+    const [profileImage, setProfileImage] = useState<string | null>(null);
+
+    const handleBioChange = (text: string) => {
+        setBio(text);
+        console.log('Bio edited: ', text);
+    };
+
+    const handleProfilePicEdit = async () => {
+        if (isEditMode) {
+            console.log('Profile picture clicked for edit');
+            const result = await ImagePicker.launchImageLibraryAsync({
+                mediaTypes: ['images'],
+                allowsEditing: true,
+                aspect: [1, 1],
+                quality: 0.8,
+            });
+
+            if (!result.canceled) {
+                setProfileImage(result.assets[0].uri);
+                console.log('Profile picture updated! New URI: ', result.assets[0].uri);
+            }
+        }
+    };
+
+    return (
+        <SafeAreaView style={styles.safeArea}>
+            <Stack.Screen options={{ headerShown: false }} />
+
+            {/* Header */}
+            <View style={styles.header}>
+                <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+                    <IconSymbol name="chevron.left" size={28} color="#000" />
+                </TouchableOpacity>
+            </View>
+
+            <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+
+                {/* Toggle Buttons */}
+                <View style={styles.toggleContainer}>
+                    <TouchableOpacity
+                        style={[styles.toggleButton, !isEditMode && styles.toggleButtonActive]}
+                        onPress={() => setIsEditMode(false)}
+                        activeOpacity={0.8}
+                    >
+                        <Text style={[styles.toggleText, !isEditMode && styles.toggleTextActive]}>View Profile</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                        style={[styles.toggleButton, isEditMode && styles.toggleButtonActive]}
+                        onPress={() => setIsEditMode(true)}
+                        activeOpacity={0.8}
+                    >
+                        <Text style={[styles.toggleText, isEditMode && styles.toggleTextActive]}>Edit Profile</Text>
+                    </TouchableOpacity>
+                </View>
+
+                {/* Main Profile Card */}
+                <View style={[styles.mainCard, isEditMode ? styles.editBorder : styles.viewBg]}>
+                    <Text style={styles.userName}>Matt Aronson</Text>
+                    <TouchableOpacity
+                        disabled={!isEditMode}
+                        onPress={handleProfilePicEdit}
+                        activeOpacity={0.8}
+                    >
+                        <View style={[styles.avatarContainer, isEditMode && styles.editBorderAvatar]}>
+                            <Image
+                                source={profileImage ? { uri: profileImage } : require('@/assets/images/user.png')}
+                                style={styles.avatarImage}
+                            />
+                        </View>
+                    </TouchableOpacity>
+                </View>
+
+                {/* About Me */}
+                <View style={[styles.aboutContainer, isEditMode && styles.editBorder]}>
+                    <Text style={styles.sectionTitle}>About Me</Text>
+                    {isEditMode ? (
+                        <TextInput
+                            style={styles.bioInput}
+                            multiline
+                            value={bio}
+                            onChangeText={handleBioChange}
+                            placeholder="Tell us about yourself..."
+                            textAlignVertical="top"
+                        />
+                    ) : (
+                        <Text style={styles.bioText}>{bio}</Text>
+                    )}
+                </View>
+
+                {/* Bottom Row: My Info & My Listings */}
+                <View style={styles.bottomRow}>
+                    <View style={[styles.halfCard, isEditMode ? styles.editBorder : styles.viewBg]}>
+                        <Text style={styles.sectionTitle}>My Info</Text>
+                        <Text style={styles.infoLabel}>Email:</Text>
+                        <Text style={styles.infoValue}>maa326@lehigh.edu</Text>
+
+                        <Text style={[styles.infoLabel, { marginTop: 12 }]}>Graduating Class:</Text>
+                        <Text style={styles.infoValue}>2026</Text>
+                    </View>
+
+                    <View style={[styles.halfCard, isEditMode ? styles.editBorder : styles.viewBg]}>
+                        <Text style={styles.sectionTitle}>My Listings</Text>
+                        <View style={styles.listingsPlaceholder}>
+                            {/* <View style={[styles.listingCircle, styles.circle1]} />
+                            <View style={[styles.listingCircle, styles.circle2]} />
+                            <View style={[styles.listingCircle, styles.circle3]} /> */}
+                        </View>
+                    </View>
+                </View>
+            </ScrollView>
+        </SafeAreaView>
+    );
+}
+
+const styles = StyleSheet.create({
+    safeArea: {
+        flex: 1,
+        backgroundColor: '#fff',
+    },
+    header: {
+        paddingHorizontal: 24,
+        paddingVertical: 12,
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+    backButton: {
+        padding: 8,
+        marginLeft: -16,
+    },
+    scrollContent: {
+        padding: 24,
+        paddingBottom: 40,
+    },
+    toggleContainer: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        marginBottom: 24,
+        gap: 16,
+    },
+    toggleButton: {
+        flex: 1,
+        paddingVertical: 10,
+        alignItems: 'center',
+        borderWidth: 1,
+        borderColor: '#ECAE14',
+        borderRadius: 24,
+        backgroundColor: '#fff',
+    },
+    toggleButtonActive: {
+        backgroundColor: '#ECAE14',
+    },
+    toggleText: {
+        fontSize: 15,
+        fontWeight: '600',
+        color: '#ECAE14',
+    },
+    toggleTextActive: {
+        color: '#fff',
+    },
+    mainCard: {
+        alignItems: 'center',
+        paddingVertical: 32,
+        borderRadius: 24,
+        marginBottom: 20,
+        borderWidth: 1,
+        borderColor: 'transparent',
+    },
+    viewBg: {
+        backgroundColor: '#EAEAEA',
+    },
+    editBorder: {
+        backgroundColor: '#fff',
+        borderWidth: 1,
+        borderColor: '#519CFF',
+    },
+    editBorderAvatar: {
+        borderWidth: 1.5,
+        borderColor: '#519CFF',
+    },
+    userName: {
+        fontSize: 24,
+        fontWeight: '600',
+        marginBottom: 24,
+        color: '#222',
+    },
+    avatarContainer: {
+        width: 100,
+        height: 100,
+        borderRadius: 50,
+        backgroundColor: '#fff',
+        justifyContent: 'center',
+        alignItems: 'center',
+        overflow: 'hidden',
+    },
+    avatarImage: {
+        width: '100%',
+        height: '100%',
+        borderRadius: 50,
+        resizeMode: 'cover',
+    },
+    aboutContainer: {
+        paddingHorizontal: 16,
+        paddingVertical: 16,
+        borderRadius: 20,
+        marginBottom: 20,
+        borderWidth: 1,
+        borderColor: 'transparent',
+    },
+    sectionTitle: {
+        fontSize: 18,
+        fontWeight: '600',
+        marginBottom: 10,
+        color: '#222',
+    },
+    bioText: {
+        fontSize: 14,
+        color: '#444',
+        lineHeight: 22,
+    },
+    bioInput: {
+        fontSize: 14,
+        color: '#444',
+        lineHeight: 22,
+        minHeight: 120,
+    },
+    bottomRow: {
+        flexDirection: 'row',
+        gap: 16,
+    },
+    halfCard: {
+        flex: 1,
+        padding: 16,
+        borderRadius: 20,
+        minHeight: 160,
+        borderWidth: 1,
+        borderColor: 'transparent',
+    },
+    infoLabel: {
+        fontSize: 13,
+        fontWeight: '700',
+        color: '#222',
+        marginBottom: 2,
+    },
+    infoValue: {
+        fontSize: 13,
+        color: '#555',
+    },
+    listingsPlaceholder: {
+        flexDirection: 'row',
+        marginTop: 12,
+        position: 'relative',
+        height: 50,
+    },
+    listingCircle: {
+        width: 48,
+        height: 48,
+        borderRadius: 24,
+        backgroundColor: '#c4c4c4',
+        position: 'absolute',
+        opacity: 0.8,
+    },
+    circle1: {
+        left: 0,
+        zIndex: 3,
+    },
+    circle2: {
+        left: 20,
+        zIndex: 2,
+    },
+    circle3: {
+        left: 40,
+        zIndex: 1,
+    }
+});
