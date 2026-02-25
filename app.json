@@ -1,0 +1,6 @@
+{
+  "name": "hive",
+  "scripts": {
+    "release": "cd backend && npm run prisma:deploy"
+  }
+}
