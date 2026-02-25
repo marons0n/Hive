@@ -7,6 +7,7 @@ import pg from 'pg';
 import authRoutes from './routes/authRoutes';
 import categoryRoutes from './routes/categoryRoutes';
 import listingRoutes from './routes/listingRoutes';
+import homeRoutes from './routes/homeRoutes';
 
 const app = express();
 const PORT = process.env.PORT || 8080;
@@ -46,6 +47,7 @@ app.use(session({
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/categories', categoryRoutes);
 app.use('/api/v1/listings', listingRoutes);
+app.use('/api/v1/home', homeRoutes);
 
 // Health Check
 app.get('/health', async (req, res) => {
