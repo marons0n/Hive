@@ -1,0 +1,153 @@
+import React from 'react';
+import { StyleSheet, View, Text, TouchableOpacity, SafeAreaView, Platform, Image } from 'react-native';
+import { IconSymbol } from '@/components/ui/icon-symbol';
+
+import { useRouter } from 'expo-router';
+
+export default function AccountScreen() {
+    const router = useRouter();
+
+    return (
+        <SafeAreaView style={styles.safeArea}>
+            <View style={styles.container}>
+                {/* Header Section */}
+                <TouchableOpacity
+                    style={styles.header}
+                    activeOpacity={0.7}
+                    onPress={() => router.push('/account/profile')}
+                >
+                    <View style={styles.headerTextContainer}>
+                        <Text style={styles.name}>Matt Aronson</Text>
+                        <Text style={styles.school}>Lehigh University</Text>
+                    </View>
+                    <View style={styles.avatarContainer}>
+                        <Image source={require('@/assets/images/user.png')} style={styles.avatarImage} />
+                    </View>
+                </TouchableOpacity>
+
+                {/* Menu Items */}
+                <View style={styles.menuContainer}>
+                    <MenuItem icon="heart.fill" title="View saved" />
+                    <MenuItem icon="shippingbox.fill" title="Purchases" />
+                    <MenuItem icon="gearshape.fill" title="Settings" />
+                    <MenuItem icon="info.circle.fill" title="About Hive" hasBottomBorder={false} />
+                </View>
+
+                {/* Footer */}
+                <View style={styles.footer}>
+                    <Text style={styles.footerText}>© Hive App 2026</Text>
+                </View>
+            </View>
+        </SafeAreaView>
+    );
+}
+
+function MenuItem({
+    icon,
+    title,
+    hasBottomBorder = true
+}: {
+    icon: React.ComponentProps<typeof IconSymbol>['name'];
+    title: string;
+    hasBottomBorder?: boolean;
+}) {
+    return (
+        <View>
+            <TouchableOpacity style={styles.menuItem} activeOpacity={0.7}>
+                <View style={styles.iconContainer}>
+                    <IconSymbol name={icon} size={28} color="#000" />
+                </View>
+                <Text style={styles.menuText}>{title}</Text>
+            </TouchableOpacity>
+            {hasBottomBorder && <View style={styles.bottomBorder} />}
+        </View>
+    );
+}
+
+const styles = StyleSheet.create({
+    safeArea: {
+        flex: 1,
+        backgroundColor: '#fff',
+    },
+    container: {
+        flex: 1,
+        backgroundColor: '#fff',
+    },
+    header: {
+        backgroundColor: '#EFEFEF',
+        flexDirection: 'row',
+        paddingHorizontal: 24,
+        paddingVertical: 36,
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        marginTop: Platform.OS === 'android' ? 24 : 0, // Fallback for android status bar if not handled by safe area
+    },
+    headerTextContainer: {
+        flex: 1,
+    },
+    name: {
+        fontSize: 32,
+        fontWeight: 'bold',
+        color: '#000',
+        marginBottom: 6,
+        letterSpacing: -0.5,
+    },
+    school: {
+        fontSize: 18,
+        fontWeight: '600',
+        color: '#000',
+    },
+    avatarContainer: {
+        width: 64,
+        height: 64,
+        borderRadius: 32,
+        backgroundColor: '#fff',
+        justifyContent: 'center',
+        alignItems: 'center',
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.05,
+        shadowRadius: 2,
+        elevation: 1,
+        overflow: 'hidden',
+    },
+    avatarImage: {
+        width: '100%',
+        height: '100%',
+        resizeMode: 'cover',
+    },
+    menuContainer: {
+        marginTop: 16,
+    },
+    menuItem: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingVertical: 20,
+        paddingHorizontal: 32,
+    },
+    bottomBorder: {
+        height: 1,
+        backgroundColor: '#E0E0E0',
+        marginHorizontal: 32,
+    },
+    iconContainer: {
+        width: 40,
+        alignItems: 'center',
+    },
+    menuText: {
+        fontSize: 20,
+        marginLeft: 16,
+        color: '#000',
+    },
+    footer: {
+        position: 'absolute',
+        bottom: 110, // above the tab bar
+        left: 0,
+        right: 0,
+        alignItems: 'center',
+    },
+    footerText: {
+        fontSize: 14,
+        color: '#A0A0A0',
+    }
+});
