@@ -19,6 +19,11 @@ export const Colors = {
     amber: '#FDB913',
     darkButton: '#826518',
 
+    // Hive design tokens (Figma)
+    screenBackground: '#F5F9EA',
+    ink: '#141413',
+    accent: '#EEAC11',
+
   },
   dark: {
     text: '#ECEDEE',
@@ -27,7 +32,19 @@ export const Colors = {
     icon: '#9BA1A6',
     tabIconDefault: '#9BA1A6',
     tabIconSelected: tintColorDark,
+
+    // Hive design tokens (dark fallback)
+    // NOTE: If you design a dedicated dark palette later, update these.
+    screenBackground: '#151718',
+    ink: '#ECEDEE',
+    accent: '#EEAC11',
   },
+};
+
+export const HiveFonts = {
+  // These names must match the font family names registered in your app.
+  // If Satoshi isn't loaded yet, React Native will fall back to system font.
+  satoshi: 'Satoshi',
 };
 
 export const Fonts = Platform.select({
