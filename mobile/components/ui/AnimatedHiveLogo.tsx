@@ -56,7 +56,7 @@ export function AnimatedHiveLogo({ refreshing }: { refreshing: boolean }) {
                 />
                 <Path
                     d="M131.52,37c-.04,1.42-2.1,1.42-2.14,0,.04-1.42,2.1-1.42,2.14,0Z"
-                    fill="none"
+                    fill="#231f20"
                     stroke="#231f20"
                     strokeMiterlimit="10"
                     strokeWidth="11.25"
@@ -93,7 +93,7 @@ export function AnimatedHiveLogo({ refreshing }: { refreshing: boolean }) {
                 />
                 <Path
                     d="M131.52,37c-.04,1.42-2.1,1.42-2.14,0,.04-1.42,2.1-1.42,2.14,0Z"
-                    fill="none"
+                    fill="url(#slideGrad)"
                     stroke="url(#slideGrad)"
                     strokeMiterlimit="10"
                     strokeWidth="11.25"
