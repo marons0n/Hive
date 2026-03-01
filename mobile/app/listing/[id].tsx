@@ -79,7 +79,10 @@ export default function ListingDetailScreen() {
 
                 {/* User Info */}
                 <View style={styles.userInfoContainer}>
-                    <View style={styles.userLeft}>
+                    <TouchableOpacity
+                        style={styles.userLeft}
+                        onPress={() => router.push({ pathname: '/account/profile', params: { userId: listing.userId } })}
+                    >
                         <View style={styles.userAvatarPlaceholder}>
                             {listing.userProfilePicture ? (
                                 <Image source={{ uri: listing.userProfilePicture }} style={styles.userAvatarImage} />
@@ -88,7 +91,7 @@ export default function ListingDetailScreen() {
                             )}
                         </View>
                         <ThemedText style={styles.userName}>{listing.userName}</ThemedText>
-                    </View>
+                    </TouchableOpacity>
                     <TouchableOpacity style={styles.messageButton}>
                         <ThemedText style={styles.messageButtonText}>Message</ThemedText>
                     </TouchableOpacity>

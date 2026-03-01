@@ -1,14 +1,88 @@
-import React, { useState } from 'react';
-import { StyleSheet, View, Text, SafeAreaView, TouchableOpacity, Image, TextInput, ScrollView } from 'react-native';
-import { Stack, useRouter } from 'expo-router';
+import React, { useState, useEffect } from 'react';
+import { StyleSheet, View, Text, SafeAreaView, TouchableOpacity, Image, TextInput, ScrollView, ActivityIndicator } from 'react-native';
+import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 
+const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080';
+
 export default function AccountDetailScreen() {
     const router = useRouter();
+    const { userId } = useLocalSearchParams();
+
+    // Determine whether we are viewing 'me' or another specific user.
+    // If no userId is passed, default to 'me'
+    const isMe = !userId;
+    const targetUserId = isMe ? 'me' : userId;
+
     const [isEditMode, setIsEditMode] = useState(false);
-    const [bio, setBio] = useState('Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.');
+    const [bio, setBio] = useState('');
     const [profileImage, setProfileImage] = useState<string | null>(null);
+    const [user, setUser] = useState<any>(null);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        fetchProfile();
+    }, [targetUserId]);
+
+    const fetchProfile = async () => {
+        try {
+            setLoading(true);
+            const endpoint = isMe ? `${API_BASE_URL}/api/v1/users/me` : `${API_BASE_URL}/api/v1/users/${targetUserId}`;
+            const res = await fetch(endpoint);
+            if (res.ok) {
+                const data = await res.json();
+                const fetchedUser = isMe ? data.user : data;
+
+                if (fetchedUser) {
+                    setUser(fetchedUser);
+                    setBio(fetchedUser.bio || '');
+                    // Depending on the endpoint, the API might return profilePictureUrl or profilePicture
+                    setProfileImage(fetchedUser.profilePictureUrl || fetchedUser.profilePicture || null);
+                }
+            } else {
+                console.error('Failed to fetch profile', await res.text());
+            }
+        } catch (error) {
+            console.error('Error fetching profile:', error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleSaveProfile = async () => {
+        if (!isMe) return; // Non-me users cannot edit their profile here
+
+        try {
+            const res = await fetch(`${API_BASE_URL}/api/v1/users/me`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    bio,
+                    profilePictureUrl: profileImage,
+                }),
+            });
+            if (res.ok) {
+                const data = await res.json();
+                if (data.user) {
+                    setUser(data.user);
+                }
+                console.log('Profile updated successfully');
+            } else {
+                console.error('Failed to update profile');
+            }
+        } catch (error) {
+            console.error('Error saving profile:', error);
+        }
+    };
+
+    const toggleMode = (edit: boolean) => {
+        if (!isMe) return;
+        if (!edit && isEditMode) {
+            handleSaveProfile();
+        }
+        setIsEditMode(edit);
+    };
 
     const handleBioChange = (text: string) => {
         setBio(text);
@@ -16,7 +90,7 @@ export default function AccountDetailScreen() {
     };
 
     const handleProfilePicEdit = async () => {
-        if (isEditMode) {
+        if (isEditMode && isMe) {
             console.log('Profile picture clicked for edit');
             const result = await ImagePicker.launchImageLibraryAsync({
                 mediaTypes: ['images'],
@@ -32,6 +106,14 @@ export default function AccountDetailScreen() {
         }
     };
 
+    if (loading) {
+        return (
+            <SafeAreaView style={[styles.safeArea, { justifyContent: 'center', alignItems: 'center' }]}>
+                <ActivityIndicator size="large" color="#ECAE14" />
+            </SafeAreaView>
+        );
+    }
+
     return (
         <SafeAreaView style={styles.safeArea}>
             <Stack.Screen options={{ headerShown: false }} />
@@ -45,31 +127,33 @@ export default function AccountDetailScreen() {
 
             <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
 
-                {/* Toggle Buttons */}
-                <View style={styles.toggleContainer}>
-                    <TouchableOpacity
-                        style={[styles.toggleButton, !isEditMode && styles.toggleButtonActive]}
-                        onPress={() => setIsEditMode(false)}
-                        activeOpacity={0.8}
-                    >
-                        <Text style={[styles.toggleText, !isEditMode && styles.toggleTextActive]}>View Profile</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                        style={[styles.toggleButton, isEditMode && styles.toggleButtonActive]}
-                        onPress={() => setIsEditMode(true)}
-                        activeOpacity={0.8}
-                    >
-                        <Text style={[styles.toggleText, isEditMode && styles.toggleTextActive]}>Edit Profile</Text>
-                    </TouchableOpacity>
-                </View>
+                {/* Toggle Buttons - Only show if it's 'me' */}
+                {isMe && (
+                    <View style={styles.toggleContainer}>
+                        <TouchableOpacity
+                            style={[styles.toggleButton, !isEditMode && styles.toggleButtonActive]}
+                            onPress={() => toggleMode(false)}
+                            activeOpacity={0.8}
+                        >
+                            <Text style={[styles.toggleText, !isEditMode && styles.toggleTextActive]}>View Profile</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                            style={[styles.toggleButton, isEditMode && styles.toggleButtonActive]}
+                            onPress={() => toggleMode(true)}
+                            activeOpacity={0.8}
+                        >
+                            <Text style={[styles.toggleText, isEditMode && styles.toggleTextActive]}>Edit Profile</Text>
+                        </TouchableOpacity>
+                    </View>
+                )}
 
                 {/* Main Profile Card */}
                 <View style={[styles.mainCard, isEditMode ? styles.editBorder : styles.viewBg]}>
-                    <Text style={styles.userName}>Matt Aronson</Text>
+                    <Text style={styles.userName}>{user ? `${user.firstName} ${user.lastName}` : 'Guest User'}</Text>
                     <TouchableOpacity
-                        disabled={!isEditMode}
+                        disabled={!isEditMode || !isMe}
                         onPress={handleProfilePicEdit}
-                        activeOpacity={0.8}
+                        activeOpacity={isEditMode && isMe ? 0.8 : 1}
                     >
                         <View style={[styles.avatarContainer, isEditMode && styles.editBorderAvatar]}>
                             <Image
@@ -81,7 +165,7 @@ export default function AccountDetailScreen() {
                 </View>
 
                 {/* About Me */}
-                <View style={[styles.aboutContainer, isEditMode && styles.editBorder]}>
+                <View style={[styles.aboutContainer, isEditMode ? styles.editBorder : styles.viewBg]}>
                     <Text style={styles.sectionTitle}>About Me</Text>
                     {isEditMode ? (
                         <TextInput
@@ -93,23 +177,41 @@ export default function AccountDetailScreen() {
                             textAlignVertical="top"
                         />
                     ) : (
-                        <Text style={styles.bioText}>{bio}</Text>
+                        <Text style={styles.bioText}>{bio || 'No bio yet.'}</Text>
                     )}
                 </View>
 
                 {/* Bottom Row: My Info & My Listings */}
                 <View style={styles.bottomRow}>
                     <View style={[styles.halfCard, isEditMode ? styles.editBorder : styles.viewBg]}>
-                        <Text style={styles.sectionTitle}>My Info</Text>
-                        <Text style={styles.infoLabel}>Email:</Text>
-                        <Text style={styles.infoValue}>maa326@lehigh.edu</Text>
+                        <Text style={styles.sectionTitle}>User Info</Text>
+                        {user?.email && (
+                            <>
+                                <Text style={styles.infoLabel}>Email:</Text>
+                                <Text style={styles.infoValue}>{user.email}</Text>
+                            </>
+                        )}
+
+                        {user?.university && (
+                            <>
+                                <Text style={[styles.infoLabel, { marginTop: user?.email ? 12 : 0 }]}>University:</Text>
+                                <Text style={styles.infoValue}>{user.university}</Text>
+                            </>
+                        )}
 
                         <Text style={[styles.infoLabel, { marginTop: 12 }]}>Graduating Class:</Text>
-                        <Text style={styles.infoValue}>2026</Text>
+                        <Text style={styles.infoValue}>{user?.graduationYear ? user.graduationYear : 'N/A'}</Text>
+
+                        {!isMe && user?.rating !== undefined && (
+                            <>
+                                <Text style={[styles.infoLabel, { marginTop: 12 }]}>Rating:</Text>
+                                <Text style={styles.infoValue}>{user.rating} ({user.totalReviews} reviews)</Text>
+                            </>
+                        )}
                     </View>
 
                     <View style={[styles.halfCard, isEditMode ? styles.editBorder : styles.viewBg]}>
-                        <Text style={styles.sectionTitle}>My Listings</Text>
+                        <Text style={styles.sectionTitle}>{isMe ? 'My Listings' : 'Listings'}</Text>
                         <View style={styles.listingsPlaceholder}>
                             {/* <View style={[styles.listingCircle, styles.circle1]} />
                             <View style={[styles.listingCircle, styles.circle2]} />
