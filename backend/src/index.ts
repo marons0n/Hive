@@ -9,7 +9,7 @@ import categoryRoutes from './routes/categoryRoutes';
 import listingRoutes from './routes/listingRoutes';
 import userRoutes from './routes/userRoutes';
 
-const app = express();
+export const app = express();
 const PORT = process.env.PORT || 8080;
 
 // PostgreSQL Connection Pool for Session Store
@@ -64,7 +64,9 @@ app.get("/", (req, res) => {
   res.status(200).send("Hive backend is running");
 });
 
-// Start Server
-app.listen(PORT, () => {
+// Start Server (skip when imported by tests)
+if (process.env.NODE_ENV !== 'test') {
+  app.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
-});
+  });
+}
