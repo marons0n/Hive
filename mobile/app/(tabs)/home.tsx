@@ -8,7 +8,8 @@ import {
   View,
   useColorScheme,
   Dimensions,
-  FlatList
+  FlatList,
+  RefreshControl
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link, useRouter } from 'expo-router';
@@ -18,6 +19,7 @@ import { ThemedView } from '@/components/themed-view';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useThemeColor } from '@/hooks/use-theme-color';
 import { Colors } from '@/constants/theme';
+import { AnimatedHiveLogo } from '@/components/ui/AnimatedHiveLogo';
 
 const { width } = Dimensions.get('window');
 
@@ -36,38 +38,56 @@ export default function HomeScreen() {
   const [recentlyViewed, setRecentlyViewed] = useState<any[]>([]);
   const [forYouItems, setForYouItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const fetchHomeData = async () => {
+    try {
+      // Fetch Categories
+      const catRes = await fetch(`${API_BASE_URL}/categories`);
+      const catData = await catRes.json();
+      if (catData?.categories) setCategories(catData.categories);
+
+      // Fetch Recently Viewed
+      const rvRes = await fetch(`${API_BASE_URL}/listings/recently-viewed`);
+      const rvData = await rvRes.json();
+      if (rvData?.listings) setRecentlyViewed(rvData.listings);
+
+      // Fetch For You List (All listings for now)
+      const forYouRes = await fetch(`${API_BASE_URL}/listings?size=10`);
+      const forYouData = await forYouRes.json();
+      if (forYouData?.content) setForYouItems(forYouData.content);
+
+    } catch (err) {
+      console.error('Error fetching home data:', err);
+    }
+  };
 
   useEffect(() => {
-    const fetchHomeData = async () => {
-      try {
-        setLoading(true);
-        // Fetch Categories
-        const catRes = await fetch(`${API_BASE_URL}/categories`);
-        const catData = await catRes.json();
-        if (catData?.categories) setCategories(catData.categories);
-
-        // Fetch Recently Viewed
-        const rvRes = await fetch(`${API_BASE_URL}/listings/recently-viewed`);
-        const rvData = await rvRes.json();
-        if (rvData?.listings) setRecentlyViewed(rvData.listings);
-
-        // Fetch For You List (All listings for now)
-        const forYouRes = await fetch(`${API_BASE_URL}/listings?size=10`);
-        const forYouData = await forYouRes.json();
-        if (forYouData?.content) setForYouItems(forYouData.content);
-
-      } catch (err) {
-        console.error('Error fetching home data:', err);
-      } finally {
-        setLoading(false);
-      }
+    const loadInitialData = async () => {
+      setLoading(true);
+      await fetchHomeData();
+      setLoading(false);
     };
-    fetchHomeData();
+    loadInitialData();
   }, []);
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    const start = Date.now();
+    await fetchHomeData();
+    const elapsed = Date.now() - start;
+
+    // Ensure the animation has at least 3000ms to play its full 2-cycle slide effect
+    // before dismissing the refresh control.
+    if (elapsed < 3000) {
+      setTimeout(() => setRefreshing(false), 3000 - elapsed);
+    } else {
+      setRefreshing(false);
+    }
+  };
 
   // Header logo - using require for local assets if available
   // Note: user mentioned lehigh2x but it wasn't found, using a placeholder icon for now.
-  const hiveLogo = require('@/assets/images/primary-black-2x.png');
   const lehighLogo = require('@/assets/images/lehigh-2x.png');
 
   const renderCategoryPill = (item: any) => {
@@ -130,11 +150,17 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor }]} edges={['top']}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#434343ff" />
+        }
+      >
 
         {/* Header */}
         <View style={styles.header}>
-          <Image source={hiveLogo} style={styles.logo} resizeMode="contain" />
+          <AnimatedHiveLogo refreshing={refreshing} />
           {/* Placeholder for Lehigh Logo */}
           <View style={styles.universityLogoPlaceholder}>
             {/* Using a placeholder standard icon as the lehigh logo was not found */}

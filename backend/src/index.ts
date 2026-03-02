@@ -8,8 +8,9 @@ import authRoutes from './routes/authRoutes';
 import categoryRoutes from './routes/categoryRoutes';
 import listingRoutes from './routes/listingRoutes';
 import homeRoutes from './routes/homeRoutes';
+import userRoutes from './routes/userRoutes';
 
-const app = express();
+export const app = express();
 const PORT = process.env.PORT || 8080;
 
 // PostgreSQL Connection Pool for Session Store
@@ -47,7 +48,11 @@ app.use(session({
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/categories', categoryRoutes);
 app.use('/api/v1/listings', listingRoutes);
+<<<<<<< HEAD
 app.use('/api/v1/home', homeRoutes);
+=======
+app.use('/api/v1/users', userRoutes);
+>>>>>>> 34e04caed065251bae9ff6bb46b186114e23f3e0
 
 // Health Check
 app.get('/health', async (req, res) => {
@@ -64,7 +69,9 @@ app.get("/", (req, res) => {
   res.status(200).send("Hive backend is running");
 });
 
-// Start Server
-app.listen(PORT, () => {
+// Start Server (skip when imported by tests)
+if (process.env.NODE_ENV !== 'test') {
+  app.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
-});
+  });
+}
