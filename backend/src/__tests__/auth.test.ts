@@ -33,7 +33,7 @@ describe('Auth routes', () => {
         expect(res.body).toHaveProperty('userId');
         expect(typeof res.body.userId).toBe('number');
     });
-
+    //ensures server-side validation is enforced
     test('POST /api/v1/auth/register missing fields -> 400', async () => {
         const res = await request(app)
             .post('/api/v1/auth/register')

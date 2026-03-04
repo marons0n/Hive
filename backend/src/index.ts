@@ -48,11 +48,8 @@ app.use(session({
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/categories', categoryRoutes);
 app.use('/api/v1/listings', listingRoutes);
-<<<<<<< HEAD
 app.use('/api/v1/home', homeRoutes);
-=======
 app.use('/api/v1/users', userRoutes);
->>>>>>> 34e04caed065251bae9ff6bb46b186114e23f3e0
 
 // Health Check
 app.get('/health', async (req, res) => {
