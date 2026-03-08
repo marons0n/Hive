@@ -11,7 +11,7 @@ const tintColorDark = '#fff';
 export const Colors = {
   light: {
     text: '#000000',
-    background: '#FFFEFA',
+    background: '#F9F3EC',
     tint: '#000000',
     icon: '#687076',
     tabIconDefault: '#687076',
@@ -20,7 +20,7 @@ export const Colors = {
     darkButton: '#826518',
 
     // Hive design tokens (Figma)
-    screenBackground: '#F5F9EA',
+    screenBackground: '#F9F3EC',
     ink: '#141413',
     accent: '#EEAC11',
 
