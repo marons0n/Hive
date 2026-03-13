@@ -29,7 +29,7 @@ Cookie: JSESSIONID=<session_id>
 
 ## 1. Authentication (Simplified for MVP)
 
-### 1.1 Register New User
+### 1.1 Register New User **(COMPLETE)**
 **POST** `/auth/register`
 
 **Request Body**:
@@ -53,8 +53,8 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 1.2 Login
-**POST** `/auth/login`
+### 1.2 Login **(COMPLETE)**
+**POST** `/auth/login` 
 
 **Request Body**:
 ```json
@@ -78,12 +78,12 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 1.3 Logout
+### 1.3 Logout **(COMPLETE)**
 **POST** `/auth/logout`
 
 **Response** (204): No content
 
-### 1.4 Reset Password
+### 1.4 Reset Password ***(TODO!!)***
 **POST** `/auth/reset-password`
 
 **Request Body**:
@@ -106,8 +106,8 @@ Cookie: JSESSIONID=<session_id>
 
 ## 2. User Management
 
-### 2.1 Get Current User Profile
-**GET** `/users/me`
+### 2.1 Get Current User Profile **(COMPLETE)**
+**GET** `/users/me` 
 
 **Response** (200):
 ```json
@@ -127,8 +127,8 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 2.2 Update User Profile
-**PUT** `/users/me`
+### 2.2 Update User Profile **(COMPLETE)**
+**PUT** `/users/me` 
 
 **Request Body**:
 ```json
@@ -143,22 +143,9 @@ Cookie: JSESSIONID=<session_id>
 
 **Response** (200): Updated user object
 
-### 2.3 Upload Profile Picture
-**POST** `/users/me/profile-picture`
 
-**Request**: Multipart form-data
-- `file`: image file
-
-**Response** (200):
-```json
-{
-  "profilePicture": "https://cdn.hive.app/profiles/123.jpg",
-  "message": "Profile picture updated successfully"
-}
-```
-
-### 2.4 Get User By ID
-**GET** `/users/{userId}`
+### 2.3 Get User By ID **(COMPLETE)**
+**GET** `/users/{userId}` 
 
 **Response** (200):
 ```json
@@ -176,7 +163,7 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 2.5 Get User's Active Listings
+### 2.4 Get User's Active Listings **(COMPLETE)**
 **GET** `/users/{userId}/listings?status=ACTIVE`
 
 **Query Parameters**:
@@ -204,7 +191,7 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 2.6 Get User Reviews
+### 2.5 Get User Reviews ***TODO!!!***
 **GET** `/users/{userId}/reviews`
 
 **Query Parameters**:

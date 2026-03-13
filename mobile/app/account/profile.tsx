@@ -4,11 +4,15 @@ import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 
+import { useUser } from '../../contexts/UserContext';
+
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080';
 
 export default function AccountDetailScreen() {
     const router = useRouter();
     const { userId } = useLocalSearchParams();
+
+    const { user: globalUser, setUser: setGlobalUser } = useUser();
 
     // Determine whether we are viewing 'me' or another specific user.
     // If no userId is passed, default to 'me'
@@ -22,8 +26,15 @@ export default function AccountDetailScreen() {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        fetchProfile();
-    }, [targetUserId]);
+        if (isMe && globalUser) {
+            setUser(globalUser);
+            setBio(globalUser.bio || '');
+            setProfileImage(globalUser.profilePictureUrl || globalUser.profilePicture || null);
+            setLoading(false);
+        } else {
+            fetchProfile();
+        }
+    }, [targetUserId, globalUser, isMe]);
 
     const fetchProfile = async () => {
         try {
@@ -66,6 +77,7 @@ export default function AccountDetailScreen() {
                 const data = await res.json();
                 if (data.user) {
                     setUser(data.user);
+                    setGlobalUser(data.user); // update the global context so it instantly reflects on the Account tab
                 }
                 console.log('Profile updated successfully');
             } else {
