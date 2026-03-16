@@ -1,11 +1,13 @@
 import React from 'react';
-import { StyleSheet, View, Text, TouchableOpacity, SafeAreaView, Platform, Image } from 'react-native';
+import { StyleSheet, View, Text, TouchableOpacity, SafeAreaView, Platform, Image, ActivityIndicator } from 'react-native';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 
 import { useRouter } from 'expo-router';
+import { useUser } from '../../contexts/UserContext';
 
 export default function AccountScreen() {
     const router = useRouter();
+    const { user, loading } = useUser();
 
     return (
         <SafeAreaView style={styles.safeArea}>
@@ -17,11 +19,20 @@ export default function AccountScreen() {
                     onPress={() => router.push('/account/profile')}
                 >
                     <View style={styles.headerTextContainer}>
-                        <Text style={styles.name}>Matt Aronson</Text>
-                        <Text style={styles.school}>Lehigh University</Text>
+                        {loading ? (
+                            <ActivityIndicator size="small" color="#ECAE14" style={{ alignSelf: 'flex-start' }} />
+                        ) : (
+                            <>
+                                <Text style={styles.name}>{user ? `${user.firstName} ${user.lastName}` : 'Guest User'}</Text>
+                                <Text style={styles.school}>{user?.university || 'University'}</Text>
+                            </>
+                        )}
                     </View>
                     <View style={styles.avatarContainer}>
-                        <Image source={require('@/assets/images/user.png')} style={styles.avatarImage} />
+                        <Image
+                            source={(user?.profilePictureUrl || user?.profilePicture) ? { uri: user.profilePictureUrl || user.profilePicture } : require('@/assets/images/user.png')}
+                            style={styles.avatarImage}
+                        />
                     </View>
                 </TouchableOpacity>
 
