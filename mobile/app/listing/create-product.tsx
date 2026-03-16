@@ -1,19 +1,84 @@
 import React, { useState } from 'react';
-import { StyleSheet, View, Text, TextInput, TouchableOpacity, ScrollView, SafeAreaView, Switch, Image } from 'react-native';
+import { StyleSheet, View, Text, TextInput, TouchableOpacity, ScrollView, SafeAreaView, Image, Alert, ActivityIndicator } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import * as ImagePicker from 'expo-image-picker';
 
-export default function CreateListingScreen() {
+export default function CreateProductScreen() {
     const router = useRouter();
 
     const [title, setTitle] = useState('');
     const [description, setDescription] = useState('');
     const [price, setPrice] = useState('');
-    const [isHourly, setIsHourly] = useState(false);
     const [images, setImages] = useState<string[]>([]);
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const toggleHourly = () => setIsHourly(!isHourly);
+    const handlePost = async () => {
+        if (!title || !description || !price) {
+            Alert.alert('Missing fields', 'Please fill out all required fields.');
+            return;
+        }
+
+        try {
+            setIsSubmitting(true);
+            const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080';
+            
+            // 1. Create the listing
+            const createRes = await fetch(`${apiUrl}/api/v1/listings`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    title,
+                    description,
+                    price,
+                    listingType: 'ITEM',
+                    categoryIds: [], // Defaults to empty until a category picker is added
+                    isTradeable: false
+                })
+            });
+
+            if (!createRes.ok) {
+                const errText = await createRes.text();
+                throw new Error(`Failed to create product: ${errText}`);
+            }
+            
+            const newListing = await createRes.json();
+
+            // 2. Upload images if any
+            if (images.length > 0) {
+                const formData = new FormData();
+                images.forEach((uri, index) => {
+                    const filename = uri.split('/').pop() || `image-${index}.jpg`;
+                    const match = /\.(\w+)$/.exec(filename);
+                    const type = match ? `image/${match[1]}` : 'image/jpeg';
+                    
+                    formData.append('files', {
+                        uri,
+                        name: filename,
+                        type,
+                    } as any);
+                });
+
+                const uploadRes = await fetch(`${apiUrl}/api/v1/listings/${newListing.id}/images`, {
+                    method: 'POST',
+                    body: formData,
+                });
+
+                if (!uploadRes.ok) {
+                    throw new Error('Listing created, but failed to upload images.');
+                }
+            }
+
+            Alert.alert('Success', 'Product listed successfully!', [
+                { text: 'OK', onPress: () => router.back() }
+            ]);
+        } catch (error: any) {
+            console.error('Error posting listing:', error);
+            Alert.alert('Error', error.message || 'Failed to post listing. Please try again.');
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
 
     const pickImages = async () => {
         if (images.length >= 10) return;
@@ -44,7 +109,7 @@ export default function CreateListingScreen() {
                 <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
                     <IconSymbol name="chevron.left" size={28} color="#000" />
                 </TouchableOpacity>
-                <Text style={styles.headerTitle}>Create a Listing</Text>
+                <Text style={styles.headerTitle}>Create a Product</Text>
             </View>
 
             <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
@@ -73,7 +138,7 @@ export default function CreateListingScreen() {
                     />
                 </View>
 
-                {/* Price and Hourly toggle */}
+                {/* Price */}
                 <Text style={styles.label}>Price</Text>
                 <View style={styles.priceRow}>
                     <View style={styles.priceInputContainer}>
@@ -85,13 +150,6 @@ export default function CreateListingScreen() {
                             keyboardType="numeric"
                         />
                     </View>
-
-                    <TouchableOpacity style={styles.checkboxContainer} onPress={toggleHourly} activeOpacity={0.8}>
-                        <View style={[styles.checkbox, isHourly && styles.checkboxActive]}>
-                            {isHourly && <IconSymbol name="checkmark" size={16} color="#000" />}
-                        </View>
-                        <Text style={styles.checkboxLabel}>/hour</Text>
-                    </TouchableOpacity>
                 </View>
 
                 {/* Categories */}
@@ -131,8 +189,17 @@ export default function CreateListingScreen() {
 
             {/* Post Button */}
             <View style={styles.footer}>
-                <TouchableOpacity style={styles.postButton} activeOpacity={0.9}>
-                    <Text style={styles.postButtonText}>Post to Hive</Text>
+                <TouchableOpacity 
+                    style={[styles.postButton, isSubmitting && { opacity: 0.7 }]} 
+                    activeOpacity={0.9}
+                    onPress={handlePost}
+                    disabled={isSubmitting}
+                >
+                    {isSubmitting ? (
+                        <ActivityIndicator color="#fff" />
+                    ) : (
+                        <Text style={styles.postButtonText}>Post to Hive</Text>
+                    )}
                 </TouchableOpacity>
             </View>
 
@@ -209,28 +276,6 @@ const styles = StyleSheet.create({
         width: 100,
         justifyContent: 'center',
         paddingHorizontal: 16,
-    },
-    checkboxContainer: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-    },
-    checkbox: {
-        width: 24,
-        height: 24,
-        borderWidth: 1.5,
-        borderColor: '#5B9CFF', // slight blue border to match mock
-        backgroundColor: '#D6E4FF', // light blue fill
-        borderRadius: 4,
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    checkboxActive: {
-        backgroundColor: '#9AC1FF',
-    },
-    checkboxLabel: {
-        fontSize: 16,
-        color: '#000',
     },
     addCategoryBtn: {
         backgroundColor: '#ECAE14',

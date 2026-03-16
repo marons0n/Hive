@@ -200,3 +200,122 @@ export const getListingDetails = async (req: Request, res: Response) => {
         res.status(500).json({ error: 'Internal server error' });
     }
 };
+
+export const createListing = async (req: Request, res: Response) => {
+    try {
+        const userId = req.session.userId || 1; // FALLBACK TO MOCK ID 1 FOR TESTING
+        
+        const {
+            title,
+            description,
+            price,
+            categoryIds,
+            listingType,
+            isTradeable
+        } = req.body;
+
+        if (!title || !description || !price || !listingType) {
+            return res.status(400).json({ error: 'Missing required fields' });
+        }
+
+        // Validate types
+        const type = listingType === 'SERVICE' ? 'SERVICE' : 'ITEM';
+
+        const newListing = await prisma.listing.create({
+            data: {
+                userId,
+                title,
+                description,
+                price: price.toString(),
+                type,
+                isTradable: Boolean(isTradeable),
+                status: 'ACTIVE',
+                listingCategories: {
+                    create: (categoryIds || []).map((cId: number, index: number) => ({
+                        categoryId: cId,
+                        displayOrder: index
+                    }))
+                }
+            },
+            include: {
+                listingCategories: {
+                    include: { category: true }
+                }
+            }
+        });
+
+        const responseObj = {
+            id: newListing.id,
+            userId: newListing.userId,
+            title: newListing.title,
+            description: newListing.description,
+            price: newListing.price,
+            categories: newListing.listingCategories.map(lc => ({ id: lc.category.id, name: lc.category.name })),
+            condition: "GOOD", // Missing from schema
+            status: newListing.status,
+            createdAt: newListing.createdAt
+        };
+
+        res.status(201).json(responseObj);
+    } catch (error) {
+        console.error('Error creating listing:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+};
+
+export const uploadListingImages = async (req: Request, res: Response) => {
+    try {
+        const listingId = parseInt(req.params.listingId as string);
+        if (isNaN(listingId)) {
+            return res.status(400).json({ error: 'Invalid listing ID' });
+        }
+
+        const files = req.files as Express.Multer.File[];
+        if (!files || files.length === 0) {
+            return res.status(400).json({ error: 'No files uploaded' });
+        }
+
+        const serverUrl = process.env.API_URL || 'http://localhost:8080';
+
+        // Check current images count to calculate display order
+        const currentCount = await prisma.listingImage.count({
+            where: { listingId }
+        });
+
+        if (currentCount + files.length > 10) {
+           return res.status(400).json({ error: 'Maximum 10 images allowed' });
+        }
+
+        const imagesToCreate = files.map((file, index) => {
+            const imageUrl = `${serverUrl}/uploads/listings/${file.filename}`;
+            return {
+                listingId,
+                imageUrl,
+                thumbnailUrl: imageUrl, // for simplicity we use the same image as thumbnail
+                displayOrder: currentCount + index,
+            };
+        });
+
+        await prisma.listingImage.createMany({
+            data: imagesToCreate
+        });
+
+        const createdImages = await prisma.listingImage.findMany({
+            where: { listingId },
+            orderBy: { displayOrder: 'asc' }
+        });
+
+        const formattedImages = createdImages.map(img => ({
+            id: img.id,
+            imageUrl: img.imageUrl,
+            thumbnailUrl: img.thumbnailUrl,
+            displayOrder: img.displayOrder
+        }));
+
+        res.status(200).json({ images: formattedImages });
+    } catch (error) {
+        console.error('Error uploading listing images:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+};
+

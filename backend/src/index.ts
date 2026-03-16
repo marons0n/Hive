@@ -4,6 +4,7 @@ import cors from 'cors';
 import session from 'express-session';
 import connectPgSimple from 'connect-pg-simple';
 import pg from 'pg';
+import path from 'path';
 import authRoutes from './routes/authRoutes';
 import categoryRoutes from './routes/categoryRoutes';
 import listingRoutes from './routes/listingRoutes';
@@ -12,6 +13,8 @@ import userRoutes from './routes/userRoutes';
 
 export const app = express();
 const PORT = process.env.PORT || 8080;
+
+app.use('/uploads', express.static(path.join(__dirname, '../../uploads')));
 
 // PostgreSQL Connection Pool for Session Store
 const pgPool = new pg.Pool({
