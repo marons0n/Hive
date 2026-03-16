@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { StyleSheet, View, Text, TextInput, TouchableOpacity, ScrollView, SafeAreaView, Switch } from 'react-native';
+import { StyleSheet, View, Text, TextInput, TouchableOpacity, ScrollView, SafeAreaView, Switch, Image } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import * as ImagePicker from 'expo-image-picker';
 
 export default function CreateListingScreen() {
     const router = useRouter();
@@ -10,8 +11,29 @@ export default function CreateListingScreen() {
     const [description, setDescription] = useState('');
     const [price, setPrice] = useState('');
     const [isHourly, setIsHourly] = useState(false);
+    const [images, setImages] = useState<string[]>([]);
 
     const toggleHourly = () => setIsHourly(!isHourly);
+
+    const pickImages = async () => {
+        if (images.length >= 10) return;
+        
+        const result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ['images'],
+            allowsMultipleSelection: true,
+            selectionLimit: 10 - images.length,
+            quality: 1,
+        });
+
+        if (!result.canceled) {
+            const newUris = result.assets.map(asset => asset.uri);
+            setImages(prev => [...prev, ...newUris].slice(0, 10));
+        }
+    };
+
+    const removeImage = (indexToRemove: number) => {
+        setImages(prev => prev.filter((_, index) => index !== indexToRemove));
+    };
 
     return (
         <SafeAreaView style={styles.container}>
@@ -81,10 +103,28 @@ export default function CreateListingScreen() {
                 {/* Images */}
                 <Text style={styles.label}>Choose Images <Text style={styles.italicLabel}>(max 10)</Text></Text>
                 <View style={styles.imagesSection}>
-                    <View style={styles.imagePlaceholderPill} />
-                    <TouchableOpacity style={styles.addImageBtn} activeOpacity={0.8}>
-                        <Text style={styles.addImageBtnText}>+</Text>
-                    </TouchableOpacity>
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.imageList}>
+                        {images.map((uri, index) => (
+                            <View key={index} style={styles.imageWrapper}>
+                                <Image source={{ uri }} style={styles.imagePreview} />
+                                <View style={styles.imageNumberBadge}>
+                                    <Text style={styles.imageNumberText}>{index + 1}</Text>
+                                </View>
+                                <TouchableOpacity 
+                                    style={styles.removeImageBtn} 
+                                    onPress={() => removeImage(index)}
+                                    activeOpacity={0.8}
+                                >
+                                    <Text style={styles.removeImageBtnText}>X</Text>
+                                </TouchableOpacity>
+                            </View>
+                        ))}
+                        {images.length < 10 && (
+                            <TouchableOpacity style={styles.addImageBtn} activeOpacity={0.8} onPress={pickImages}>
+                                <Text style={styles.addImageBtnText}>+</Text>
+                            </TouchableOpacity>
+                        )}
+                    </ScrollView>
                 </View>
 
             </ScrollView>
@@ -208,23 +248,70 @@ const styles = StyleSheet.create({
     imagesSection: {
         marginTop: 8,
     },
-    imagePlaceholderPill: {
-        backgroundColor: '#E0E0E0',
-        width: 70,
-        height: 18,
-        borderRadius: 10,
-        marginBottom: 8,
+    imageList: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        paddingVertical: 10,
     },
-    addImageBtn: {
-        width: 40,
-        height: 40,
+    imageWrapper: {
+        width: 100,
+        height: 100,
+        borderRadius: 8,
+        overflow: 'hidden',
+        position: 'relative',
+        marginRight: 12,
+    },
+    imagePreview: {
+        width: '100%',
+        height: '100%',
+        backgroundColor: '#E0E0E0',
+    },
+    imageNumberBadge: {
+        position: 'absolute',
+        top: 6,
+        left: 6,
+        backgroundColor: 'rgba(0,0,0,0.6)',
+        borderRadius: 12,
+        width: 24,
+        height: 24,
         justifyContent: 'center',
         alignItems: 'center',
     },
+    imageNumberText: {
+        color: '#fff',
+        fontSize: 12,
+        fontWeight: 'bold',
+    },
+    removeImageBtn: {
+        position: 'absolute',
+        top: 6,
+        right: 6,
+        backgroundColor: 'red',
+        borderRadius: 12,
+        width: 24,
+        height: 24,
+        justifyContent: 'center',
+        alignItems: 'center',
+        zIndex: 10,
+    },
+    removeImageBtnText: {
+        color: '#fff',
+        fontSize: 12,
+        fontWeight: 'bold',
+    },
+    addImageBtn: {
+        width: 100,
+        height: 100,
+        justifyContent: 'center',
+        alignItems: 'center',
+        backgroundColor: '#E0E0E0',
+        borderRadius: 8,
+    },
     addImageBtnText: {
-        fontSize: 32,
-        fontWeight: '500',
-        color: '#000',
+        fontSize: 40,
+        fontWeight: '300',
+        color: '#666',
     },
     footer: {
         paddingHorizontal: 24,
