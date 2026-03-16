@@ -1,10 +1,15 @@
 import express from 'express';
 import * as listingController from '../controllers/listingController';
+import { upload } from '../middleware/uploadMiddleware';
 
 const router = express.Router();
 
 router.get('/', listingController.getAllListings);
+router.post('/', listingController.createListing);
+
 router.get('/recently-viewed', listingController.getRecentlyViewedListings);
 router.get('/:listingId', listingController.getListingDetails);
+
+router.post('/:listingId/images', upload.array('files', 10), listingController.uploadListingImages);
 
 export default router;

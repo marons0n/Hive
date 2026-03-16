@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, View, Text, ScrollView, TouchableOpacity, Dimensions } from 'react-native';
+import { StyleSheet, View, Text, ScrollView, TouchableOpacity, Dimensions, ActionSheetIOS } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 
@@ -28,6 +28,22 @@ export default function SellingScreen() {
         </TouchableOpacity>
     );
 
+    const handleAddPress = () => {
+        ActionSheetIOS.showActionSheetWithOptions(
+            {
+                options: ['Cancel', 'Create New Product', 'Create New Service'],
+                cancelButtonIndex: 0,
+            },
+            (buttonIndex) => {
+                if (buttonIndex === 1) {
+                    router.push('/listing/create-product');
+                } else if (buttonIndex === 2) {
+                    router.push('/listing/create-service');
+                }
+            }
+        );
+    };
+
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
             <ScrollView
@@ -39,7 +55,7 @@ export default function SellingScreen() {
                     <TouchableOpacity
                         style={styles.addButton}
                         activeOpacity={0.8}
-                        onPress={() => router.push('/listing/create')}
+                        onPress={handleAddPress}
                     >
                         <Text style={styles.addButtonText}>Add New</Text>
                     </TouchableOpacity>
