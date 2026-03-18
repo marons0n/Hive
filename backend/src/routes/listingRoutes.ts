@@ -4,6 +4,7 @@ import { upload } from '../middleware/uploadMiddleware';
 
 const router = express.Router();
 
+router.post('/', listingController.createListing);
 router.get('/', listingController.getAllListings);
 router.post('/', listingController.createListing);
 

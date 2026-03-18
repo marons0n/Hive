@@ -1,5 +1,155 @@
 import { Request, Response } from 'express';
+import { ListingStatus, ListingType } from '@prisma/client';
 import prisma from '../utils/prisma';
+
+const assertAuthenticated = (req: Request): number | null => {
+    const userId = req.session?.userId;
+    if (!userId) return null;
+    return userId;
+};
+
+const parseBoolean = (value: any): boolean | null => {
+    if (value === true || value === false) return value;
+    if (typeof value === 'string') {
+        const v = value.trim().toLowerCase();
+        if (v === 'true') return true;
+        if (v === 'false') return false;
+    }
+    if (typeof value === 'number') {
+        if (value === 1) return true;
+        if (value === 0) return false;
+    }
+    return null;
+};
+
+const parseCategoryIds = (value: any): number[] | null => {
+    if (Array.isArray(value)) {
+        const ids = value.map((v) => Number(v)).filter((n) => Number.isFinite(n));
+        return ids.length > 0 ? ids : null;
+    }
+
+    if (typeof value === 'string') {
+        const ids = value
+            .split(',')
+            .map((v) => Number(v.trim()))
+            .filter((n) => Number.isFinite(n));
+        return ids.length > 0 ? ids : null;
+    }
+
+    return null;
+};
+
+export const createListing = async (req: Request, res: Response) => {
+    try {
+        const userId = assertAuthenticated(req);
+        if (!userId) {
+            return res.status(401).json({ error: 'Unauthorized' });
+        }
+
+        const body = req.body ?? {};
+        const title = typeof body.title === 'string' ? body.title.trim() : '';
+        const description = typeof body.description === 'string' ? body.description.trim() : '';
+
+        const rawPrice = body.price;
+        const price =
+            typeof rawPrice === 'number'
+                ? String(rawPrice)
+                : typeof rawPrice === 'string'
+                    ? rawPrice.trim()
+                    : '';
+
+        const rawListingType = body.listingType ?? body.type;
+        const listingType = String(rawListingType ?? '').trim().toUpperCase();
+
+        const rawIsTradeable = body.isTradeable ?? body.isTradable;
+        const parsedIsTradable = rawIsTradeable === undefined ? false : parseBoolean(rawIsTradeable);
+
+        const categoryIdsRaw = body.categoryIds;
+        const categoryIdsParsed = parseCategoryIds(categoryIdsRaw);
+
+        if (!title || !description || !price || !listingType) {
+            return res.status(400).json({ error: 'Missing required fields' });
+        }
+
+        if (!['ITEM', 'SERVICE'].includes(listingType)) {
+            return res.status(400).json({ error: 'Invalid listingType' });
+        }
+
+        if (parsedIsTradable === null) {
+            return res.status(400).json({ error: 'Invalid isTradeable' });
+        }
+
+        if (!categoryIdsParsed) {
+            return res.status(400).json({ error: 'categoryIds must be an array of 1-3 category IDs' });
+        }
+
+        const uniqueCategoryIds = Array.from(new Set(categoryIdsParsed));
+        if (uniqueCategoryIds.length !== categoryIdsParsed.length) {
+            return res.status(400).json({ error: 'Duplicate categoryIds are not allowed' });
+        }
+
+        if (uniqueCategoryIds.length < 1 || uniqueCategoryIds.length > 3) {
+            return res.status(400).json({ error: 'categoryIds must be an array of 1-3 category IDs' });
+        }
+
+        const categories = await prisma.category.findMany({
+            where: { id: { in: uniqueCategoryIds } },
+            select: { id: true, name: true },
+        });
+
+        if (categories.length !== uniqueCategoryIds.length) {
+            const found = new Set(categories.map((c) => c.id));
+            const missing = uniqueCategoryIds.filter((id) => !found.has(id));
+            return res.status(400).json({ error: `Unknown categoryIds: ${missing.join(',')}` });
+        }
+
+        const created = await prisma.listing.create({
+            data: {
+                userId,
+                title,
+                description,
+                price,
+                type: listingType as ListingType,
+                isTradable: parsedIsTradable,
+                status: ListingStatus.ACTIVE,
+                listingCategories: {
+                    create: uniqueCategoryIds.map((categoryId, idx) => ({
+                        categoryId,
+                        displayOrder: idx,
+                    })),
+                },
+            },
+            include: {
+                listingCategories: {
+                    include: {
+                        category: {
+                            select: { id: true, name: true },
+                        },
+                    },
+                    orderBy: { displayOrder: 'asc' },
+                },
+            },
+        });
+
+        return res.status(201).json({
+            id: created.id,
+            userId: created.userId,
+            title: created.title,
+            description: created.description,
+            price: created.price,
+            categories: created.listingCategories.map((lc) => ({
+                id: lc.category.id,
+                name: lc.category.name,
+            })),
+            condition: typeof body.condition === 'string' ? body.condition : 'GOOD',
+            status: created.status,
+            createdAt: created.createdAt,
+        });
+    } catch (error) {
+        console.error('Error creating listing:', error);
+        return res.status(500).json({ error: 'Internal server error' });
+    }
+};
 
 export const getRecentlyViewedListings = async (req: Request, res: Response) => {
     try {
