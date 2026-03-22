@@ -37,6 +37,9 @@ model User {
   recentSearches RecentSearch[]
   recentViewed   RecentViewed[]
 
+  messagesSent     Message[] @relation("MessagesSent")
+  messagesReceived Message[] @relation("MessagesReceived")
+
   @@map("users")
 }
 
@@ -71,8 +74,26 @@ model Listing {
   recentViewed      RecentViewed[]
   listingCategories ListingCategory[]
   listingImages     ListingImage[]
+  messages          Message[]
 
   @@map("listings")
+}
+
+model Message {
+  id          Int      @id @default(autoincrement())
+  senderId    Int
+  recipientId Int
+  listingId   Int?
+  content     String
+  createdAt   DateTime @default(now())
+
+  sender    User     @relation("MessagesSent", fields: [senderId], references: [id])
+  recipient User     @relation("MessagesReceived", fields: [recipientId], references: [id])
+  listing   Listing? @relation(fields: [listingId], references: [id])
+
+  @@index([senderId, recipientId, createdAt])
+  @@index([recipientId, senderId, createdAt])
+  @@map("messages")
 }
 
 model Review {
@@ -163,4 +184,15 @@ model ListingImage {
   listing Listing @relation(fields: [listingId], references: [id])
 
   @@map("listing_images")
+}
+
+// Used by connect-pg-simple for express-session persistence.
+// We track it in Prisma so `prisma migrate dev` doesn't report drift.
+model Session {
+  sid    String   @id
+  sess   Json
+  expire DateTime
+
+  @@index([expire], map: "IDX_session_expire")
+  @@map("session")
 }
