@@ -351,68 +351,6 @@ export const getListingDetails = async (req: Request, res: Response) => {
     }
 };
 
-export const createListing = async (req: Request, res: Response) => {
-    try {
-        const userId = req.session.userId || 1; // FALLBACK TO MOCK ID 1 FOR TESTING
-        
-        const {
-            title,
-            description,
-            price,
-            categoryIds,
-            listingType,
-            isTradeable
-        } = req.body;
-
-        if (!title || !description || !price || !listingType) {
-            return res.status(400).json({ error: 'Missing required fields' });
-        }
-
-        // Validate types
-        const type = listingType === 'SERVICE' ? 'SERVICE' : 'ITEM';
-
-        const newListing = await prisma.listing.create({
-            data: {
-                userId,
-                title,
-                description,
-                price: price.toString(),
-                type,
-                isTradable: Boolean(isTradeable),
-                status: 'ACTIVE',
-                listingCategories: {
-                    create: (categoryIds || []).map((cId: number, index: number) => ({
-                        categoryId: cId,
-                        displayOrder: index
-                    }))
-                }
-            },
-            include: {
-                listingCategories: {
-                    include: { category: true }
-                }
-            }
-        });
-
-        const responseObj = {
-            id: newListing.id,
-            userId: newListing.userId,
-            title: newListing.title,
-            description: newListing.description,
-            price: newListing.price,
-            categories: newListing.listingCategories.map(lc => ({ id: lc.category.id, name: lc.category.name })),
-            condition: "GOOD", // Missing from schema
-            status: newListing.status,
-            createdAt: newListing.createdAt
-        };
-
-        res.status(201).json(responseObj);
-    } catch (error) {
-        console.error('Error creating listing:', error);
-        res.status(500).json({ error: 'Internal server error' });
-    }
-};
-
 export const uploadListingImages = async (req: Request, res: Response) => {
     try {
         const listingId = parseInt(req.params.listingId as string);
