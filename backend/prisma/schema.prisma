@@ -37,10 +37,30 @@ model User {
   recentSearches RecentSearch[]
   recentViewed   RecentViewed[]
 
+  conversationsA Conversation[] @relation("ConversationUserA")
+  conversationsB Conversation[] @relation("ConversationUserB")
+
   messagesSent     Message[] @relation("MessagesSent")
   messagesReceived Message[] @relation("MessagesReceived")
 
   @@map("users")
+}
+
+model Conversation {
+  id        Int      @id @default(autoincrement())
+  userAId   Int
+  userBId   Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userA    User      @relation("ConversationUserA", fields: [userAId], references: [id])
+  userB    User      @relation("ConversationUserB", fields: [userBId], references: [id])
+  messages Message[]
+
+  @@unique([userAId, userBId])
+  @@index([userAId, updatedAt])
+  @@index([userBId, updatedAt])
+  @@map("conversations")
 }
 
 enum ListingType {
@@ -81,16 +101,21 @@ model Listing {
 
 model Message {
   id          Int      @id @default(autoincrement())
+  conversationId Int?
   senderId    Int
   recipientId Int
   listingId   Int?
   content     String
+  isRead      Boolean  @default(false)
   createdAt   DateTime @default(now())
 
+  conversation Conversation? @relation(fields: [conversationId], references: [id])
   sender    User     @relation("MessagesSent", fields: [senderId], references: [id])
   recipient User     @relation("MessagesReceived", fields: [recipientId], references: [id])
   listing   Listing? @relation(fields: [listingId], references: [id])
 
+  @@index([conversationId, createdAt])
+  @@index([conversationId, recipientId, isRead])
   @@index([senderId, recipientId, createdAt])
   @@index([recipientId, senderId, createdAt])
   @@map("messages")
