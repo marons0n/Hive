@@ -36,3 +36,6 @@ prisma/*.db-journal
 *.njsproj
 *.sln
 *.sw?
+
+# local curl cookie jars
+cookies.txt

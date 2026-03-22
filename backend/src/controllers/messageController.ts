@@ -6,6 +6,21 @@ const requireAuth = (req: Request): number | null => {
     return userId ? userId : null;
 };
 
+const sortedPair = (a: number, b: number) => {
+    return a < b ? { userAId: a, userBId: b } : { userAId: b, userBId: a };
+};
+
+const getOrCreateConversationId = async (userId1: number, userId2: number): Promise<number> => {
+    const { userAId, userBId } = sortedPair(userId1, userId2);
+    const conversation = await prisma.conversation.upsert({
+        where: { userAId_userBId: { userAId, userBId } },
+        update: { updatedAt: new Date() },
+        create: { userAId, userBId },
+        select: { id: true },
+    });
+    return conversation.id;
+};
+
 export const sendMessage = async (req: Request, res: Response) => {
     try {
         const senderId = requireAuth(req);
@@ -45,21 +60,27 @@ export const sendMessage = async (req: Request, res: Response) => {
             }
         }
 
+        const conversationId = await getOrCreateConversationId(senderId, recipientId);
+
         const created = await prisma.message.create({
             data: {
+                conversationId,
                 senderId,
                 recipientId,
                 listingId: listingId === null ? undefined : listingId,
                 content,
+                isRead: false,
             },
         });
 
         return res.status(201).json({
             id: created.id,
+            conversationId: created.conversationId,
             senderId: created.senderId,
             recipientId: created.recipientId,
             listingId: created.listingId,
             content: created.content,
+            isRead: created.isRead,
             createdAt: created.createdAt,
         });
     } catch (error) {
@@ -93,15 +114,35 @@ export const getThreadWithUser = async (req: Request, res: Response) => {
         return res.status(200).json({
             messages: messages.map((m) => ({
                 id: m.id,
+                conversationId: m.conversationId,
                 senderId: m.senderId,
                 recipientId: m.recipientId,
                 listingId: m.listingId,
                 content: m.content,
+                isRead: m.isRead,
                 createdAt: m.createdAt,
             })),
         });
     } catch (error) {
         console.error('Error fetching messages:', error);
+        return res.status(500).json({ error: 'Internal server error' });
+    }
+};
+
+export const getUnreadCount = async (req: Request, res: Response) => {
+    try {
+        const currentUserId = requireAuth(req);
+        if (!currentUserId) {
+            return res.status(401).json({ error: 'Unauthorized' });
+        }
+
+        const unreadCount = await prisma.message.count({
+            where: { recipientId: currentUserId, isRead: false },
+        });
+
+        return res.status(200).json({ unreadCount });
+    } catch (error) {
+        console.error('Error fetching unread count:', error);
         return res.status(500).json({ error: 'Internal server error' });
     }
 };
