@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { Colors } from '@/constants/theme';
 
 import { useUser } from '../../contexts/UserContext';
 
@@ -159,11 +160,11 @@ export default function ListingDetailScreen() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#fff',
+        backgroundColor: Colors.light.background,
     },
     loadingContainer: {
         flex: 1,
-        backgroundColor: '#fff',
+        backgroundColor: Colors.light.background,
         alignItems: 'center',
         justifyContent: 'center',
     },

@@ -1,10 +1,9 @@
 import { useMemo, useState, useCallback } from 'react';
-import { FlatList, StyleSheet, TouchableOpacity, View, ActivityIndicator, RefreshControl } from 'react-native';
+import { FlatList, StyleSheet, TouchableOpacity, View, ActivityIndicator, RefreshControl, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
 
 import { ThemedText } from '@/components/themed-text';
-import { AnimatedHiveLogo } from '@/components/ui/AnimatedHiveLogo';
 import { Colors } from '@/constants/theme';
 
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080';
@@ -30,9 +29,9 @@ export default function ChatListScreen() {
   const [refreshing, setRefreshing] = useState(false);
 
   // Follow Figma (force the light palette for now).
-  const backgroundColor = Colors.light.screenBackground;
-  const ink = Colors.light.ink;
-  const accent = Colors.light.accent;
+  const backgroundColor = Colors.light.background;
+  const ink = Colors.light.text;
+  const accent = Colors.light.amber;
 
   const separatorColor = useMemo(() => 'rgba(20, 20, 19, 0.15)', []);
   const secondaryText = useMemo(() => 'rgba(20, 20, 19, 0.6)', []);
@@ -68,7 +67,7 @@ export default function ChatListScreen() {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor }]} edges={['top']}>
       <View style={styles.header}>
-        <AnimatedHiveLogo refreshing={refreshing} />
+        <Text style={styles.pageTitle}>Messages</Text>
       </View>
 
       {loading && !refreshing ? (
@@ -131,9 +130,16 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
-    paddingHorizontal: 18,
-    paddingTop: 6,
-    paddingBottom: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    marginBottom: 24,
+  },
+  pageTitle: {
+    fontSize: 32,
+    fontWeight: 'bold',
+    color: '#000',
   },
   listContent: {
     paddingHorizontal: 18,

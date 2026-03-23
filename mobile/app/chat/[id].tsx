@@ -42,9 +42,9 @@ export default function ChatDetailScreen() {
   const scrollViewRef = useRef<ScrollView>(null);
 
   // Follow Figma (force the light palette for now).
-  const backgroundColor = Colors.light.screenBackground;
-  const ink = Colors.light.ink;
-  const accent = Colors.light.accent;
+  const backgroundColor = Colors.light.background;
+  const ink = Colors.light.text;
+  const accent = Colors.light.amber;
 
   const secondaryText = useMemo(() => 'rgba(20, 20, 19, 0.6)', []);
   const dividerColor = useMemo(() => 'rgba(20, 20, 19, 0.15)', []);
@@ -125,7 +125,7 @@ export default function ChatDetailScreen() {
         <View style={styles.headerRow}>
           <TouchableOpacity
             onPress={() => router.back()}
-            style={[styles.backButton, { backgroundColor: '#ffffff' }]}
+            style={styles.backButton}
             hitSlop={10}
             activeOpacity={0.85}
           >
@@ -232,21 +232,14 @@ const styles = StyleSheet.create({
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 18,
-    paddingTop: 6,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 10,
   },
   backButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.08,
-    shadowRadius: 2,
-    elevation: 2,
+    padding: 8,
+    marginLeft: -8,
+    marginRight: 8,
   },
   chatWith: {
     marginLeft: 'auto',
@@ -254,14 +247,16 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   titleBlock: {
-    paddingHorizontal: 18,
-    paddingTop: 8,
+    paddingHorizontal: 16,
+    paddingTop: 0,
     paddingBottom: 10,
-    alignItems: 'center',
+    alignItems: 'flex-end',
   },
   title: {
     fontSize: 30,
-    fontWeight: '800',
+    paddingTop: 10,
+    marginTop: -15,
+    fontWeight: '700',
     letterSpacing: 0.2,
   },
   divider: {

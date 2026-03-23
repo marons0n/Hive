@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, View, Text, ScrollView, TouchableOpacity, Dimensions, ActionSheetIOS } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { Colors } from '@/constants/theme';
 
 const { width } = Dimensions.get('window');
 
@@ -88,7 +89,7 @@ const itemWidth = (width - 40 - 15) / 2; // 40 horizontal padding, 15 gap
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#fff',
+        backgroundColor: Colors.light.background,
     },
     scrollContent: {
         paddingHorizontal: 20,
@@ -107,7 +108,7 @@ const styles = StyleSheet.create({
         color: '#000',
     },
     addButton: {
-        backgroundColor: '#ECAE14',
+        backgroundColor: '#F4B400',
         paddingHorizontal: 16,
         paddingVertical: 8,
         borderRadius: 20,

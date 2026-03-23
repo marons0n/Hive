@@ -8,11 +8,19 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();
-  const theme = Colors[colorScheme ?? 'light'];
+  const theme = Colors[(colorScheme ?? 'light') as 'light' | 'dark'];
 
   return (
     <Tabs
       screenOptions={{
+        animation: 'fade',
+        sceneStyle: { backgroundColor: 'transparent' },
+        transitionSpec: {
+          animation: 'timing',
+          config: {
+            duration: 70,
+          },
+        },
         tabBarActiveTintColor: theme.tabIconSelected,
         tabBarInactiveTintColor: theme.tabIconDefault,
         headerShown: false,

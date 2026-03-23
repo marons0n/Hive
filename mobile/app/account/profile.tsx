@@ -3,6 +3,7 @@ import { StyleSheet, View, Text, SafeAreaView, TouchableOpacity, Image, TextInpu
 import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { Colors } from '@/constants/theme';
 
 import { useUser } from '../../contexts/UserContext';
 
@@ -151,7 +152,7 @@ export default function AccountDetailScreen() {
     if (loading) {
         return (
             <SafeAreaView style={[styles.safeArea, { justifyContent: 'center', alignItems: 'center' }]}>
-                <ActivityIndicator size="large" color="#ECAE14" />
+                <ActivityIndicator size="large" color="#F4B400" />
             </SafeAreaView>
         );
     }
@@ -282,7 +283,7 @@ export default function AccountDetailScreen() {
 const styles = StyleSheet.create({
     safeArea: {
         flex: 1,
-        backgroundColor: '#fff',
+        backgroundColor: Colors.light.background,
     },
     header: {
         paddingHorizontal: 24,
@@ -309,17 +310,17 @@ const styles = StyleSheet.create({
         paddingVertical: 10,
         alignItems: 'center',
         borderWidth: 1,
-        borderColor: '#ECAE14',
+        borderColor: '#F4B400',
         borderRadius: 24,
         backgroundColor: '#fff',
     },
     toggleButtonActive: {
-        backgroundColor: '#ECAE14',
+        backgroundColor: '#F4B400',
     },
     toggleText: {
         fontSize: 15,
         fontWeight: '600',
-        color: '#ECAE14',
+        color: '#F4B400',
     },
     toggleTextActive: {
         color: '#fff',
@@ -349,7 +350,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     profileMessageButton: {
-        backgroundColor: '#ECAE14',
+        backgroundColor: '#F4B400',
         paddingVertical: 12,
         paddingHorizontal: 32,
         borderRadius: 24,
