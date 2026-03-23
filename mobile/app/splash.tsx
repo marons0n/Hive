@@ -149,7 +149,11 @@ function SignUpSheet({
         const newErrors: { [key: string]: string } = {};
         let isValid = true;
 
-        if (currentStep === 2) {
+        if (currentStep === 1) {
+            if (isStudent !== true) {
+                isValid = false;
+            }
+        } else if (currentStep === 2) {
             if (!email.trim().endsWith("@lehigh.edu")) {
                 newErrors.email = "must end in @lehigh.edu";
                 isValid = false;
@@ -317,6 +321,11 @@ function SignUpSheet({
                                     </Text>
                                 </TouchableOpacity>
                             </View>
+                            {isStudent === false && (
+                                <Text style={{ color: "#d32f2f", marginTop: 24, fontSize: 16, fontWeight: '500', textAlign: 'center' }}>
+                                    Community accounts are not supported yet. Visit back soon!
+                                </Text>
+                            )}
                         </View>
 
                         {/* Step 2 */}
@@ -658,8 +667,9 @@ const styles = StyleSheet.create({
         paddingVertical: 10,
     },
     textButtonText: {
-        color: "rgba(255,255,255,0.8)",
+        color: "rgba(255, 255, 255, 1)",
         fontSize: 16,
+        fontWeight: "600",
     },
     bottomSheet: {
         position: "absolute",
