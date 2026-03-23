@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
     StyleSheet,
     TextInput,
@@ -7,58 +7,80 @@ import {
     Keyboard,
     useColorScheme,
     View,
+    Image,
+    ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 
 import { ThemedText } from '@/components/themed-text';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useThemeColor } from '@/hooks/use-theme-color';
 import { Colors } from '@/constants/theme';
-import { Typography } from '@/constants/typography';
 
-const MOCK_LISTINGS = [
-    { id: '1', title: 'Queen Bed frame - white', price: 100 },
-    { id: '2', title: 'IKEA Bedframe Used', price: 45 },
-    { id: '3', title: 'Black Double size Bedframe', price: 60 },
-];
+const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ? `${process.env.EXPO_PUBLIC_API_URL}/api/v1` : 'http://localhost:8080/api/v1';
 
 export default function SearchScreen() {
     const [searchQuery, setSearchQuery] = useState('');
+    const [listings, setListings] = useState<any[]>([]);
+    const [loading, setLoading] = useState(false);
+    
     const colorScheme = useColorScheme();
+    const router = useRouter();
 
-    // Keep theme hook for future use (e.g., dark mode variants), but we currently follow Figma colors.
-    useThemeColor({}, 'text');
-    const isDark = colorScheme === 'dark';
-    // Force the Figma background even if the device is in dark mode.
-    const backgroundColor = Colors.light.screenBackground;
-    const ink = Colors.light.ink;
+    const backgroundColor = useThemeColor({}, 'background');
+    const iconColor = '#999';
+    const placeholderColor = '#999';
 
-    const iconColor = isDark ? '#C7C7C7' : ink;
-    const placeholderColor = isDark ? '#8A8A8A' : ink;
+    const fetchListings = async (query = '') => {
+        try {
+            setLoading(true);
+            const res = await fetch(`${API_BASE_URL}/listings?search=${encodeURIComponent(query)}`);
+            const data = await res.json();
+            if (data?.content) {
+                setListings(data.content);
+            } else {
+                setListings([]);
+            }
+        } catch (error) {
+            console.error('Error fetching listings:', error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchListings('');
+    }, []);
 
     const handleSearch = () => {
         Keyboard.dismiss();
+        fetchListings(searchQuery);
     };
 
     const handleClear = () => {
         setSearchQuery('');
+        fetchListings('');
     };
 
-    const filteredListings = useMemo(() => {
-        const q = searchQuery.trim().toLowerCase();
-        if (!q) return MOCK_LISTINGS;
-        return MOCK_LISTINGS.filter((l) => l.title.toLowerCase().includes(q));
-    }, [searchQuery]);
-    const renderListingItem = ({ item }: { item: typeof MOCK_LISTINGS[0] }) => (
-        <View style={styles.listingItem}>
-            <View style={styles.listingImagePlaceholder} />
+    const renderListingItem = ({ item }: { item: any }) => (
+        <TouchableOpacity 
+            style={styles.listingItem}
+            onPress={() => router.push(`/listing/${item.id}`)}
+            activeOpacity={0.9}
+        >
+            {item.images && item.images.length > 0 && item.images[0].thumbnailUrl ? (
+                <Image style={styles.listingImagePlaceholder} source={{ uri: item.images[0].thumbnailUrl }} />
+            ) : (
+                <View style={styles.listingImagePlaceholder} />
+            )}
             <View style={styles.listingRow}>
-                <ThemedText style={Typography.listingTitle} numberOfLines={2}>
+                <ThemedText style={styles.listingTitle} numberOfLines={2}>
                     {item.title}
                 </ThemedText>
-                <ThemedText style={Typography.listingPrice}>${item.price}</ThemedText>
+                <ThemedText style={styles.listingPrice}>{item.price}</ThemedText>
             </View>
-        </View>
+        </TouchableOpacity>
     );
 
     return (
@@ -67,8 +89,8 @@ export default function SearchScreen() {
                 <View style={styles.searchBarContainer}>
                     <IconSymbol name="magnifyingglass" size={20} color={iconColor} style={styles.searchIcon} />
                     <TextInput
-                        style={[styles.searchInput, Typography.searchInput]}
-                        placeholder="Bedframe"
+                        style={styles.searchInput}
+                        placeholder="Search for anything..."
                         placeholderTextColor={placeholderColor}
                         value={searchQuery}
                         onChangeText={setSearchQuery}
@@ -84,25 +106,32 @@ export default function SearchScreen() {
                         </TouchableOpacity>
                     ) : (
                         <TouchableOpacity onPress={handleSearch} style={styles.trailingButton} hitSlop={8}>
-                            <IconSymbol name="mic" size={18} color={iconColor} style={{ opacity: 0.7 }} />
+                            <IconSymbol name="mic.fill" size={20} color={iconColor} />
                         </TouchableOpacity>
                     )}
                 </View>
             </View>
 
-            <FlatList
-                data={filteredListings}
-                renderItem={renderListingItem}
-                keyExtractor={(item) => item.id}
-                contentContainerStyle={styles.listContent}
-                keyboardShouldPersistTaps="handled"
-                keyboardDismissMode="on-drag"
-                ListEmptyComponent={
-                    <View style={styles.emptyState}>
-                        <ThemedText style={{ opacity: 0.6 }}>No results found.</ThemedText>
-                    </View>
-                }
-            />
+            {loading ? (
+                <View style={styles.emptyState}>
+                    <ActivityIndicator size="large" color={Colors.light.amber} />
+                </View>
+            ) : (
+                <FlatList
+                    data={listings}
+                    renderItem={renderListingItem}
+                    keyExtractor={(item) => item.id.toString()}
+                    contentContainerStyle={styles.listContent}
+                    keyboardShouldPersistTaps="handled"
+                    keyboardDismissMode="on-drag"
+                    showsVerticalScrollIndicator={false}
+                    ListEmptyComponent={
+                        <View style={styles.emptyState}>
+                            <ThemedText style={{ opacity: 0.6 }}>No results found.</ThemedText>
+                        </View>
+                    }
+                />
+            )}
         </SafeAreaView>
     );
 }
@@ -112,31 +141,25 @@ const styles = StyleSheet.create({
         flex: 1,
     },
     header: {
-        paddingHorizontal: 18,
-        paddingBottom: 10,
-        paddingTop: 8,
+        paddingTop: 10,
+        paddingBottom: 4,
     },
     searchBarContainer: {
         flexDirection: 'row',
         alignItems: 'center',
-        borderRadius: 28,
-        paddingHorizontal: 14,
-        height: 46,
-        backgroundColor: '#F4F4F4',
-        borderWidth: 2,
-    borderColor: Colors.light.accent,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.06,
-        shadowRadius: 10,
-        elevation: 3,
+        backgroundColor: '#F7F7F7',
+        marginHorizontal: 20,
+        paddingHorizontal: 16,
+        height: 50,
+        borderRadius: 25,
     },
     searchIcon: {
-        marginRight: 10,
-        opacity: 0.8,
+        marginRight: 8,
     },
     searchInput: {
         flex: 1,
+        color: Colors.light.text,
+        fontSize: 16,
         height: '100%',
     },
     trailingButton: {
@@ -144,37 +167,39 @@ const styles = StyleSheet.create({
         paddingVertical: 6,
     },
     listContent: {
-        paddingHorizontal: 18,
-        paddingTop: 14,
-        paddingBottom: 110, // space for floating tab bar
+        paddingHorizontal: 20,
+        paddingTop: 16,
+        paddingBottom: 110,
     },
     listingItem: {
-        marginBottom: 26,
+        marginBottom: 20,
     },
     listingImagePlaceholder: {
         width: '100%',
-        height: 140,
+        height: 200,
+        backgroundColor: '#D9D9D9',
         borderRadius: 12,
         marginBottom: 12,
-        backgroundColor: '#E3E3E3',
-        borderWidth: 2,
-        borderColor: Colors.light.ink,
     },
     listingRow: {
         flexDirection: 'row',
         justifyContent: 'space-between',
-        alignItems: 'flex-start',
+        alignItems: 'center',
     },
     listingTitle: {
         flex: 1,
         marginRight: 16,
-        ...Typography.listingTitle,
+        fontSize: 16,
+        fontWeight: '400',
+        color: Colors.light.text,
     },
     listingPrice: {
-        ...Typography.listingPrice,
+        fontSize: 16,
+        fontWeight: '700',
+        color: Colors.light.text,
     },
     emptyState: {
         paddingTop: 24,
-        paddingHorizontal: 18,
+        alignItems: 'center',
     },
 });

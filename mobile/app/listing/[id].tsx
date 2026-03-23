@@ -4,14 +4,20 @@ import { useEffect, useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { Colors } from '@/constants/theme';
+
+import { useUser } from '../../contexts/UserContext';
 
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ? `${process.env.EXPO_PUBLIC_API_URL}/api/v1` : 'http://localhost:8080/api/v1';
 
 export default function ListingDetailScreen() {
     const { id } = useLocalSearchParams();
     const router = useRouter();
+    const { user } = useUser();
+    
     const [listing, setListing] = useState<any>(null);
     const [loading, setLoading] = useState(true);
+    const [startingChat, setStartingChat] = useState(false);
 
     useEffect(() => {
         const fetchListing = async () => {
@@ -31,6 +37,35 @@ export default function ListingDetailScreen() {
             fetchListing();
         }
     }, [id]);
+
+    const handleMessageUser = async () => {
+        if (!listing?.userId) return;
+        
+        try {
+            setStartingChat(true);
+            const res = await fetch(`${API_BASE_URL}/conversations`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ otherUserId: Number(listing.userId) }),
+            });
+            if (res.ok) {
+                const data = await res.json();
+                router.push('/(tabs)/chat');
+                setTimeout(() => {
+                    router.push({
+                        pathname: '/chat/[id]',
+                        params: { id: String(data.id), name: data.otherUser?.name },
+                    } as any);
+                }, 100);
+            } else {
+                console.error('Failed to start conversation', await res.text());
+            }
+        } catch (error) {
+            console.error('Error starting conversation:', error);
+        } finally {
+            setStartingChat(false);
+        }
+    };
 
     if (loading) {
         return (
@@ -92,9 +127,15 @@ export default function ListingDetailScreen() {
                         </View>
                         <ThemedText style={styles.userName}>{listing.userName}</ThemedText>
                     </TouchableOpacity>
-                    <TouchableOpacity style={styles.messageButton}>
-                        <ThemedText style={styles.messageButtonText}>Message</ThemedText>
-                    </TouchableOpacity>
+                    {listing.userId !== user?.id && (
+                        <TouchableOpacity style={styles.messageButton} onPress={handleMessageUser} disabled={startingChat}>
+                            {startingChat ? (
+                                <ActivityIndicator size="small" color="#FFF" />
+                            ) : (
+                                <ThemedText style={styles.messageButtonText}>Message</ThemedText>
+                            )}
+                        </TouchableOpacity>
+                    )}
                 </View>
 
                 {/* Description */}
@@ -119,11 +160,11 @@ export default function ListingDetailScreen() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#fff',
+        backgroundColor: Colors.light.background,
     },
     loadingContainer: {
         flex: 1,
-        backgroundColor: '#fff',
+        backgroundColor: Colors.light.background,
         alignItems: 'center',
         justifyContent: 'center',
     },

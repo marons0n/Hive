@@ -29,15 +29,20 @@ const userDisplay = (u: { id: number; firstName: string; lastName: string; profi
 });
 
 export const createOrGetConversation = async (req: Request, res: Response) => {
+  console.log('[DEBUG] POST /api/v1/conversations endpoint hit');
   try {
     const currentUserId = requireAuth(req);
+    console.log(`[DEBUG] Authenticated User ID: ${currentUserId}`);
     if (!currentUserId) return res.status(401).json({ error: 'Unauthorized' });
 
     const otherUserId = Number(req.body?.otherUserId);
+    console.log(`[DEBUG] Attempting to create/get conversation with target User ID: ${otherUserId}`);
     if (!Number.isInteger(otherUserId) || otherUserId <= 0) {
+      console.warn('[DEBUG] Failed: Invalid otherUserId provided');
       return res.status(400).json({ error: 'Invalid otherUserId' });
     }
     if (otherUserId === currentUserId) {
+      console.warn('[DEBUG] Failed: Attempted to start a thread with themselves');
       return res.status(400).json({ error: 'otherUserId must be different from current user' });
     }
 
@@ -45,9 +50,15 @@ export const createOrGetConversation = async (req: Request, res: Response) => {
       where: { id: otherUserId },
       select: { id: true, firstName: true, lastName: true, profilePictureUrl: true },
     });
-    if (!other) return res.status(404).json({ error: 'User not found' });
+    
+    if (!other) {
+      console.warn(`[DEBUG] Failed: Target User ID ${otherUserId} was not found in DB`);
+      return res.status(404).json({ error: 'User not found' });
+    }
+    console.log(`[DEBUG] Target User found: ${other.firstName} ${other.lastName}`);
 
     const { userAId, userBId } = sortedPair(currentUserId, otherUserId);
+    console.log(`[DEBUG] Ensuring Conversation DB record between userAId: ${userAId} and userBId: ${userBId}`);
 
     const conversation = await prisma.conversation.upsert({
       where: { userAId_userBId: { userAId, userBId } },
@@ -59,6 +70,8 @@ export const createOrGetConversation = async (req: Request, res: Response) => {
         messages: { select: { content: true, createdAt: true }, orderBy: { createdAt: 'desc' }, take: 1 },
       },
     });
+    
+    console.log(`[DEBUG] Conversation resolved successfully. Conversation ID: ${conversation.id}`);
 
     const last = conversation.messages[0] ?? null;
     const unreadCount = await prisma.message.count({
@@ -66,6 +79,7 @@ export const createOrGetConversation = async (req: Request, res: Response) => {
     });
 
     const otherUser = conversation.userA.id === currentUserId ? conversation.userB : conversation.userA;
+    console.log(`[DEBUG] Returning payload for conversation ID: ${conversation.id}`);
 
     return res.status(201).json({
       id: conversation.id,
@@ -76,7 +90,7 @@ export const createOrGetConversation = async (req: Request, res: Response) => {
       createdAt: conversation.createdAt,
     });
   } catch (error) {
-    console.error('Error creating/getting conversation:', error);
+    console.error('[DEBUG] Error creating/getting conversation:', error);
     return res.status(500).json({ error: 'Internal server error' });
   }
 };

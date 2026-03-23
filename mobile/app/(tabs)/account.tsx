@@ -4,6 +4,7 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 
 import { useRouter } from 'expo-router';
 import { useUser } from '../../contexts/UserContext';
+import { Colors } from '@/constants/theme';
 
 export default function AccountScreen() {
     const router = useRouter();
@@ -20,7 +21,7 @@ export default function AccountScreen() {
                 >
                     <View style={styles.headerTextContainer}>
                         {loading ? (
-                            <ActivityIndicator size="small" color="#ECAE14" style={{ alignSelf: 'flex-start' }} />
+                            <ActivityIndicator size="small" color="#F4B400" style={{ alignSelf: 'flex-start' }} />
                         ) : (
                             <>
                                 <Text style={styles.name}>{user ? `${user.firstName} ${user.lastName}` : 'Guest User'}</Text>
@@ -78,11 +79,11 @@ function MenuItem({
 const styles = StyleSheet.create({
     safeArea: {
         flex: 1,
-        backgroundColor: '#fff',
+        backgroundColor: Colors.light.background,
     },
     container: {
         flex: 1,
-        backgroundColor: '#fff',
+        backgroundColor: Colors.light.background,
     },
     header: {
         backgroundColor: '#EFEFEF',

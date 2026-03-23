@@ -3,6 +3,7 @@ import { StyleSheet, View, Text, TextInput, TouchableOpacity, ScrollView, SafeAr
 import { Stack, useRouter } from 'expo-router';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import * as ImagePicker from 'expo-image-picker';
+import { Colors } from '@/constants/theme';
 
 export default function CreateProductScreen() {
     const router = useRouter();
@@ -210,7 +211,7 @@ export default function CreateProductScreen() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#fff',
+        backgroundColor: Colors.light.background,
     },
     header: {
         flexDirection: 'row',
@@ -278,7 +279,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 16,
     },
     addCategoryBtn: {
-        backgroundColor: '#ECAE14',
+        backgroundColor: '#F4B400',
         borderRadius: 20,
         width: 100,
         height: 36,
@@ -364,7 +365,7 @@ const styles = StyleSheet.create({
         paddingTop: 10,
     },
     postButton: {
-        backgroundColor: '#ECAE14',
+        backgroundColor: '#F4B400',
         borderRadius: 25,
         height: 50,
         justifyContent: 'center',

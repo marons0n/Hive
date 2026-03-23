@@ -11,19 +11,13 @@ const tintColorDark = '#fff';
 export const Colors = {
   light: {
     text: '#000000',
-    background: '#F9F3EC',
+    background: '#fff8f0ff',
     tint: '#000000',
     icon: '#687076',
     tabIconDefault: '#687076',
     tabIconSelected: '#000000',
-    amber: '#FDB913',
+    amber: '#F4B400',
     darkButton: '#826518',
-
-    // Hive design tokens (Figma)
-    screenBackground: '#F9F3EC',
-    ink: '#141413',
-    accent: '#EEAC11',
-
   },
   dark: {
     text: '#ECEDEE',
@@ -32,12 +26,8 @@ export const Colors = {
     icon: '#9BA1A6',
     tabIconDefault: '#9BA1A6',
     tabIconSelected: tintColorDark,
-
-    // Hive design tokens (dark fallback)
-    // NOTE: If you design a dedicated dark palette later, update these.
-    screenBackground: '#151718',
-    ink: '#ECEDEE',
-    accent: '#EEAC11',
+    amber: '#F4B400',
+    darkButton: '#826518',
   },
 };
 

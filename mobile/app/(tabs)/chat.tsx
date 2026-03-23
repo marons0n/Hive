@@ -1,94 +1,126 @@
-import { useMemo } from 'react';
-import { FlatList, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { useMemo, useState, useCallback } from 'react';
+import { FlatList, StyleSheet, TouchableOpacity, View, ActivityIndicator, RefreshControl, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 
 import { ThemedText } from '@/components/themed-text';
-import { AnimatedHiveLogo } from '@/components/ui/AnimatedHiveLogo';
 import { Colors } from '@/constants/theme';
 
-type ChatPreview = {
-  id: string;
-  name: string;
-  preview: string;
-  isNew?: boolean;
-};
+const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080';
 
-const MOCK_CHATS: ChatPreview[] = [
-  {
-    id: '1',
-    name: 'John Doe',
-    preview: 'Im Interested in this product',
-    isNew: true,
-  },
-  {
-    id: '2',
-    name: 'Matt Aronson',
-    preview: 'Im glad we could work something out',
-    isNew: true,
-  },
-  {
-    id: '3',
-    name: 'Evan Smith',
-    preview: 'Would you be willing to do $34?',
-  },
-];
+type ConversationInfo = {
+  id: number;
+  otherUser: {
+    id: number;
+    name: string;
+    profilePicture: string | null;
+  };
+  lastMessage: string | null;
+  lastMessageAt: string | null;
+  unreadCount: number;
+  createdAt: string;
+};
 
 export default function ChatListScreen() {
   const router = useRouter();
 
+  const [conversations, setConversations] = useState<ConversationInfo[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
   // Follow Figma (force the light palette for now).
-  const backgroundColor = Colors.light.screenBackground;
-  const ink = Colors.light.ink;
-  const accent = Colors.light.accent;
+  const backgroundColor = Colors.light.background;
+  const ink = Colors.light.text;
+  const accent = Colors.light.amber;
 
   const separatorColor = useMemo(() => 'rgba(20, 20, 19, 0.15)', []);
   const secondaryText = useMemo(() => 'rgba(20, 20, 19, 0.6)', []);
 
+  const fetchConversations = async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/v1/conversations`);
+      if (res.ok) {
+        const data = await res.json();
+        setConversations(data.content || []);
+      } else {
+        console.error('Failed to fetch conversations');
+      }
+    } catch (error) {
+      console.error('Error fetching conversations:', error);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchConversations();
+    }, [])
+  );
+
+  const onRefresh = () => {
+    setRefreshing(true);
+    fetchConversations();
+  };
+
   return (
     <SafeAreaView style={[styles.container, { backgroundColor }]} edges={['top']}>
       <View style={styles.header}>
-        <AnimatedHiveLogo refreshing={false} />
+        <Text style={styles.pageTitle}>Messages</Text>
       </View>
 
-      <FlatList
-        data={MOCK_CHATS}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.listContent}
-        ItemSeparatorComponent={() => (
-          <View style={[styles.separator, { backgroundColor: separatorColor }]} />
-        )}
-        renderItem={({ item }) => (
-          <TouchableOpacity
-            activeOpacity={0.85}
-            style={styles.row}
-            onPress={() =>
-              router.push({
-                // use the dynamic route pattern so typed routes stay happy
-                pathname: '/chat/[id]',
-                params: { id: item.id, name: item.name },
-              } as any)
-            }
-          >
-            <View style={styles.rowText}>
-              <ThemedText style={[styles.name, { color: ink }]}>{item.name}</ThemedText>
-              <ThemedText
-                style={[styles.preview, { color: secondaryText }]}
-                numberOfLines={1}
-              >
-                {item.preview}
-              </ThemedText>
+      {loading && !refreshing ? (
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+          <ActivityIndicator size="large" color={accent} />
+        </View>
+      ) : (
+        <FlatList
+          data={conversations}
+          keyExtractor={(item) => String(item.id)}
+          contentContainerStyle={styles.listContent}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={accent} />
+          }
+          ListEmptyComponent={
+            <View style={{ alignItems: 'center', marginTop: 40 }}>
+              <ThemedText style={{ color: secondaryText}}>To start a conversation, search for a user and click 'Message'.</ThemedText>
             </View>
-
-            {item.isNew ? (
-              <View style={[styles.newBadge, { borderColor: accent }]}>
-                <ThemedText style={[styles.newBadgeText, { color: accent }]}>new</ThemedText>
+          }
+          ItemSeparatorComponent={() => (
+            <View style={[styles.separator, { backgroundColor: separatorColor }]} />
+          )}
+          renderItem={({ item }) => (
+            <TouchableOpacity
+              activeOpacity={0.85}
+              style={styles.row}
+              onPress={() =>
+                router.push({
+                  pathname: '/chat/[id]',
+                  params: { id: String(item.id), name: item.otherUser.name },
+                } as any)
+              }
+            >
+              <View style={styles.rowText}>
+                <ThemedText style={[styles.name, { color: ink }]}>{item.otherUser.name}</ThemedText>
+                <ThemedText
+                  style={[styles.preview, { color: secondaryText }]}
+                  numberOfLines={1}
+                >
+                  {item.lastMessage || 'No messages yet'}
+                </ThemedText>
               </View>
-            ) : null}
-          </TouchableOpacity>
-        )}
-        showsVerticalScrollIndicator={false}
-      />
+
+              {item.unreadCount > 0 ? (
+                <View style={[styles.newBadge, { borderColor: accent }]}>
+                  <ThemedText style={[styles.newBadgeText, { color: accent }]}>new</ThemedText>
+                </View>
+              ) : null}
+            </TouchableOpacity>
+          )}
+          showsVerticalScrollIndicator={false}
+        />
+      )}
     </SafeAreaView>
   );
 }
@@ -98,13 +130,21 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
-    paddingHorizontal: 18,
-    paddingTop: 6,
-    paddingBottom: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    marginBottom: 24,
+  },
+  pageTitle: {
+    fontSize: 32,
+    fontWeight: 'bold',
+    color: '#000',
   },
   listContent: {
     paddingHorizontal: 18,
     paddingTop: 8,
+    paddingBottom: 40,
   },
   row: {
     flexDirection: 'row',

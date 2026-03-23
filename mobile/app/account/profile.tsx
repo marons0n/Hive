@@ -3,6 +3,7 @@ import { StyleSheet, View, Text, SafeAreaView, TouchableOpacity, Image, TextInpu
 import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { Colors } from '@/constants/theme';
 
 import { useUser } from '../../contexts/UserContext';
 
@@ -88,6 +89,36 @@ export default function AccountDetailScreen() {
         }
     };
 
+    const handleMessageUser = async () => {
+        if (!targetUserId || targetUserId === 'me') return;
+        
+        try {
+            setLoading(true);
+            const res = await fetch(`${API_BASE_URL}/api/v1/conversations`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ otherUserId: Number(targetUserId) }),
+            });
+            if (res.ok) {
+                const data = await res.json();
+                // Redirect to the messages tab first, then push the chat screen
+                router.push('/(tabs)/chat');
+                setTimeout(() => {
+                    router.push({
+                        pathname: '/chat/[id]',
+                        params: { id: String(data.id), name: data.otherUser?.name },
+                    } as any);
+                }, 100);
+            } else {
+                console.error('Failed to start conversation', await res.text());
+            }
+        } catch (error) {
+            console.error('Error starting conversation:', error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
     const toggleMode = (edit: boolean) => {
         if (!isMe) return;
         if (!edit && isEditMode) {
@@ -121,7 +152,7 @@ export default function AccountDetailScreen() {
     if (loading) {
         return (
             <SafeAreaView style={[styles.safeArea, { justifyContent: 'center', alignItems: 'center' }]}>
-                <ActivityIndicator size="large" color="#ECAE14" />
+                <ActivityIndicator size="large" color="#F4B400" />
             </SafeAreaView>
         );
     }
@@ -139,7 +170,7 @@ export default function AccountDetailScreen() {
 
             <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
 
-                {/* Toggle Buttons - Only show if it's 'me' */}
+                {/* Toggle Buttons / Action Buttons */}
                 {isMe && (
                     <View style={styles.toggleContainer}>
                         <TouchableOpacity
@@ -175,6 +206,19 @@ export default function AccountDetailScreen() {
                         </View>
                     </TouchableOpacity>
                 </View>
+
+                {/* Message Button - Placed directly under the profile card */}
+                {!isMe && (
+                    <View style={styles.messageButtonContainer}>
+                        <TouchableOpacity
+                            style={styles.profileMessageButton}
+                            onPress={handleMessageUser}
+                            activeOpacity={0.8}
+                        >
+                            <Text style={styles.profileMessageButtonText}>Message</Text>
+                        </TouchableOpacity>
+                    </View>
+                )}
 
                 {/* About Me */}
                 <View style={[styles.aboutContainer, isEditMode ? styles.editBorder : styles.viewBg]}>
@@ -239,7 +283,7 @@ export default function AccountDetailScreen() {
 const styles = StyleSheet.create({
     safeArea: {
         flex: 1,
-        backgroundColor: '#fff',
+        backgroundColor: Colors.light.background,
     },
     header: {
         paddingHorizontal: 24,
@@ -266,17 +310,17 @@ const styles = StyleSheet.create({
         paddingVertical: 10,
         alignItems: 'center',
         borderWidth: 1,
-        borderColor: '#ECAE14',
+        borderColor: '#F4B400',
         borderRadius: 24,
         backgroundColor: '#fff',
     },
     toggleButtonActive: {
-        backgroundColor: '#ECAE14',
+        backgroundColor: '#F4B400',
     },
     toggleText: {
         fontSize: 15,
         fontWeight: '600',
-        color: '#ECAE14',
+        color: '#F4B400',
     },
     toggleTextActive: {
         color: '#fff',
@@ -300,6 +344,21 @@ const styles = StyleSheet.create({
     editBorderAvatar: {
         borderWidth: 1.5,
         borderColor: '#519CFF',
+    },
+    messageButtonContainer: {
+        marginBottom: 20,
+        alignItems: 'center',
+    },
+    profileMessageButton: {
+        backgroundColor: '#F4B400',
+        paddingVertical: 12,
+        paddingHorizontal: 32,
+        borderRadius: 24,
+    },
+    profileMessageButtonText: {
+        fontSize: 16,
+        fontWeight: '600',
+        color: '#fff',
     },
     userName: {
         fontSize: 24,
