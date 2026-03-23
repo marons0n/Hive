@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, View, Text, TouchableOpacity, SafeAreaView, Platform, Image, ActivityIndicator } from 'react-native';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import * as SecureStore from 'expo-secure-store';
 
 import { useRouter } from 'expo-router';
 import { useUser } from '../../contexts/UserContext';
@@ -43,6 +44,19 @@ export default function AccountScreen() {
                     <MenuItem icon="shippingbox.fill" title="Purchases" />
                     <MenuItem icon="gearshape.fill" title="Settings" />
                     <MenuItem icon="info.circle.fill" title="About Hive" hasBottomBorder={false} />
+                    <MenuItem 
+                        icon="arrow.right.square.fill" 
+                        title="Logout" 
+                        hasBottomBorder={false} 
+                        onPress={async () => {
+                            try {
+                                const API_URL = process.env.EXPO_PUBLIC_API_URL || "http://localhost:8080";
+                                await fetch(`${API_URL}/api/v1/auth/logout`, { method: "POST" });
+                            } catch (e) {}
+                            await SecureStore.deleteItemAsync("userSession");
+                            router.replace("/splash");
+                        }}
+                    />
                 </View>
 
                 {/* Footer */}
@@ -57,15 +71,17 @@ export default function AccountScreen() {
 function MenuItem({
     icon,
     title,
-    hasBottomBorder = true
+    hasBottomBorder = true,
+    onPress
 }: {
     icon: React.ComponentProps<typeof IconSymbol>['name'];
     title: string;
     hasBottomBorder?: boolean;
+    onPress?: () => void;
 }) {
     return (
         <View>
-            <TouchableOpacity style={styles.menuItem} activeOpacity={0.7}>
+            <TouchableOpacity style={styles.menuItem} activeOpacity={0.7} onPress={onPress}>
                 <View style={styles.iconContainer}>
                     <IconSymbol name={icon} size={28} color="#000" />
                 </View>
