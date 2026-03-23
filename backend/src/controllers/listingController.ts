@@ -209,9 +209,19 @@ export const getAllListings = async (req: Request, res: Response) => {
         // const condition = req.query.condition as string; // Assuming 'condition' gets added later if needed
         const listingType = req.query.listingType as any; // ITEM or SERVICE
 
+        const queryUserId = req.query.userId ? parseInt(req.query.userId as string) : undefined;
+        const currentUserId = req.session?.userId;
+
         const whereClause: any = {
             status: 'ACTIVE'
         };
+
+        if (queryUserId && !isNaN(queryUserId)) {
+            whereClause.userId = queryUserId;
+        } else if (currentUserId) {
+            // Do not show a user's own listings on the general feed/search pages
+            whereClause.userId = { not: currentUserId };
+        }
 
         if (search) {
             whereClause.OR = [

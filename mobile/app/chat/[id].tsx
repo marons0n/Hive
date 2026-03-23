@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect, useRef } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -7,6 +7,7 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -14,10 +15,31 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { ThemedText } from '@/components/themed-text';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Colors } from '@/constants/theme';
+import { useUser } from '../../contexts/UserContext';
+
+const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080';
+
+type MessageInfo = {
+  id: number;
+  senderId: number;
+  senderName: string;
+  content: string;
+  isRead: boolean;
+  createdAt: string;
+};
 
 export default function ChatDetailScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ id: string; name?: string }>();
+  const conversationId = params.id;
+  const { user } = useUser();
+
+  const [messages, setMessages] = useState<MessageInfo[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [draft, setDraft] = useState('');
+  const [sending, setSending] = useState(false);
+  
+  const scrollViewRef = useRef<ScrollView>(null);
 
   // Follow Figma (force the light palette for now).
   const backgroundColor = Colors.light.screenBackground;
@@ -29,9 +51,68 @@ export default function ChatDetailScreen() {
 
   const chatName = typeof params.name === 'string' && params.name.trim() ? params.name : 'Chat';
 
-  const [draft, setDraft] = useState(
-    'I live in Lower Cents. Message me when you are here!'
-  );
+  useEffect(() => {
+    if (!conversationId) return;
+    fetchMessages();
+    markAsRead();
+  }, [conversationId]);
+
+  const fetchMessages = async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/v1/conversations/${conversationId}/messages`);
+      if (res.ok) {
+        const data = await res.json();
+        setMessages(data.content || []);
+      } else {
+        console.error('Failed to fetch messages');
+      }
+    } catch (error) {
+      console.error('Error fetching messages:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const markAsRead = async () => {
+    try {
+      await fetch(`${API_BASE_URL}/api/v1/conversations/${conversationId}/mark-read`, {
+        method: 'PATCH',
+      });
+    } catch (error) {
+      console.error('Error marking as read:', error);
+    }
+  };
+
+  const handleSend = async () => {
+    if (!draft.trim() || sending) return;
+    
+    setSending(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/v1/conversations/${conversationId}/messages`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content: draft.trim() }),
+      });
+      if (res.ok) {
+        const newMessage = await res.json();
+        // Optimistically update or just re-fetch (we'll just append for speed)
+        setMessages((prev) => [...prev, newMessage]);
+        setDraft('');
+        setTimeout(() => scrollViewRef.current?.scrollToEnd({ animated: true }), 100);
+      } else {
+        console.error('Failed to send message');
+      }
+    } catch (error) {
+      console.error('Error sending message:', error);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const formatTime = (isoString: string) => {
+    const d = new Date(isoString);
+    return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  };
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor }]} edges={['top', 'bottom']}>
@@ -60,30 +141,56 @@ export default function ChatDetailScreen() {
 
         <View style={[styles.divider, { backgroundColor: dividerColor }]} />
 
-        <ScrollView
-          style={styles.messages}
-          contentContainerStyle={styles.messagesContent}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          <View style={styles.timestampRow}>
-            <ThemedText style={[styles.timestamp, { color: secondaryText }]}>3:16 PM</ThemedText>
+        {loading ? (
+          <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+            <ActivityIndicator size="large" color={accent} />
           </View>
+        ) : (
+          <ScrollView
+            ref={scrollViewRef}
+            style={styles.messages}
+            contentContainerStyle={styles.messagesContent}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            onContentSizeChange={() => scrollViewRef.current?.scrollToEnd({ animated: true })}
+          >
+            {messages.map((msg, idx) => {
+              const isMe = msg.senderId === user?.id;
+              
+              // Only show timestamp if it's the first message or > 1 hr apart
+              let showTimestamp = false;
+              if (idx === 0) {
+                showTimestamp = true;
+              } else {
+                const prev = new Date(messages[idx - 1].createdAt).getTime();
+                const curr = new Date(msg.createdAt).getTime();
+                if (curr - prev > 1000 * 60 * 60) showTimestamp = true;
+              }
 
-          <View style={[styles.bubbleLeft, { borderColor: accent }]}>
-            <ThemedText style={[styles.bubbleText, { color: ink }]}>Im Interested in this product</ThemedText>
-          </View>
-
-          <View style={[styles.bubbleRight, { backgroundColor: accent }]}>
-            <ThemedText style={[styles.bubbleText, { color: ink }]}>
-              I am available for pick up{'\n'}tomorrow in the afternoon.{'\n'}Cash or Venmo is best
-            </ThemedText>
-          </View>
-
-          <View style={[styles.bubbleLeft, { borderColor: accent }]}>
-            <ThemedText style={[styles.bubbleText, { color: ink }]}>See you then!</ThemedText>
-          </View>
-        </ScrollView>
+              return (
+                <View key={String(msg.id)}>
+                  {showTimestamp && (
+                    <View style={styles.timestampRow}>
+                      <ThemedText style={[styles.timestamp, { color: secondaryText }]}>
+                        {formatTime(msg.createdAt)}
+                      </ThemedText>
+                    </View>
+                  )}
+                  <View
+                    style={[
+                      isMe ? styles.bubbleRight : styles.bubbleLeft,
+                      isMe ? { backgroundColor: accent } : { borderColor: accent },
+                    ]}
+                  >
+                    <ThemedText style={[styles.bubbleText, { color: ink }]}>
+                      {msg.content}
+                    </ThemedText>
+                  </View>
+                </View>
+              );
+            })}
+          </ScrollView>
+        )}
 
         <View style={styles.composerRow}>
           <View style={[styles.inputContainer, { backgroundColor: '#ffffff', borderColor: dividerColor }]}>
@@ -92,16 +199,22 @@ export default function ChatDetailScreen() {
               onChangeText={setDraft}
               style={[styles.input, { color: ink }]}
               multiline
-              placeholder=""
+              placeholder="Type a message..."
               placeholderTextColor={secondaryText}
             />
           </View>
 
           <TouchableOpacity
             activeOpacity={0.85}
-            style={[styles.sendButton, { backgroundColor: accent }]}
+            style={[styles.sendButton, { backgroundColor: accent, opacity: draft.trim() ? 1 : 0.5 }]}
+            onPress={handleSend}
+            disabled={!draft.trim() || sending}
           >
-            <IconSymbol name="paperplane.fill" size={18} color={ink} />
+            {sending ? (
+              <ActivityIndicator size="small" color={ink} />
+            ) : (
+              <IconSymbol name="paperplane.fill" size={18} color={ink} />
+            )}
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
