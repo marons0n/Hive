@@ -8,13 +8,14 @@ import {
     Dimensions,
     TextInput,
     Image,
+    Platform,
     Keyboard,
     KeyboardEvent,
-    Platform,
 } from "react-native";
 import { Colors } from "@/constants/theme";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import * as SecureStore from 'expo-secure-store';
 
 const { width, height } = Dimensions.get("window");
 const SHEET_HEIGHT = height * 0.65;
@@ -496,6 +497,8 @@ function LoginSheet({
                 const data = await res.json();
                 setError(data.error || "Login failed");
             } else {
+                const data = await res.json();
+                await SecureStore.setItemAsync("userSession", JSON.stringify(data));
                 router.replace("/(tabs)/home");
             }
         } catch (err) {
