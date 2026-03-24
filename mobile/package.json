@@ -3,7 +3,7 @@
   "main": "expo-router/entry",
   "version": "1.0.0",
   "scripts": {
-    "start": "node ./scripts/update-ip.js && expo start",
+    "start": "node ./scripts/update-ip.js",
     "start:clear": "node ./scripts/update-ip.js && expo start -c",
     "reset-project": "node ./scripts/reset-project.js",
     "android": "node ./scripts/update-ip.js && expo start --android",

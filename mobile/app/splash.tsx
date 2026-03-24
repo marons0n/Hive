@@ -119,8 +119,11 @@ function SignUpSheet({
     const [firstName, setFirstName] = useState("");
     const [lastName, setLastName] = useState("");
     const [phoneNumber, setPhoneNumber] = useState("");
+    const [gradYear, setGradYear] = useState("");
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
+    const [verificationCode, setVerificationCode] = useState(["", "", "", "", "", ""]);
+    const inputRefs = useRef<Array<TextInput | null>>([]);
     const [errors, setErrors] = useState<{ [key: string]: string }>({});
 
     useEffect(() => {
@@ -132,8 +135,10 @@ function SignUpSheet({
             setFirstName("");
             setLastName("");
             setPhoneNumber("");
+            setGradYear("");
             setPassword("");
             setConfirmPassword("");
+            setVerificationCode(["", "", "", "", "", ""]);
             setErrors({});
         }
     }, [isOpen]);
@@ -172,6 +177,10 @@ function SignUpSheet({
                 newErrors.phoneNumber = "valid phone number required";
                 isValid = false;
             }
+            if (!gradYear || gradYear.length !== 4) {
+                newErrors.gradYear = "4 digits required";
+                isValid = false;
+            }
         } else if (currentStep === 4) {
             if (password.length < 7) {
                 newErrors.password = "must be 7 character minimum";
@@ -181,10 +190,31 @@ function SignUpSheet({
                 newErrors.confirmPassword = "passwords must match";
                 isValid = false;
             }
+        } else if (currentStep === 5) {
+            if (verificationCode.some(digit => !digit)) {
+                newErrors.verificationCode = "please enter the full 6-digit code";
+                isValid = false;
+            }
         }
 
         setErrors(newErrors);
         return isValid;
+    };
+
+    const handleCodeChange = (text: string, index: number) => {
+        const newCode = [...verificationCode];
+        newCode[index] = text;
+        setVerificationCode(newCode);
+
+        if (text && index < 5) {
+            inputRefs.current[index + 1]?.focus();
+        }
+    };
+
+    const handleCodeKeyPress = (e: any, index: number) => {
+        if (e.nativeEvent.key === "Backspace" && !verificationCode[index] && index > 0) {
+            inputRefs.current[index - 1]?.focus();
+        }
     };
 
     const handleContinue = async () => {
@@ -228,7 +258,7 @@ function SignUpSheet({
                             firstName: firstName.trim(),
                             lastName: lastName.trim(),
                             university: "Lehigh University",
-                            graduationYear: 2028,
+                            graduationYear: parseInt(gradYear, 10) || 2028,
                             phoneNumber: phoneNumber.replace(/\D/g, ""),
                         }),
                     });
@@ -241,6 +271,8 @@ function SignUpSheet({
                 } catch (err) {
                     setErrors({ confirmPassword: "Network error. Try again." });
                 }
+            } else if (step === 5) {
+                setStep(6);
             } else {
                 router.replace("/(tabs)/home");
             }
@@ -258,7 +290,8 @@ function SignUpSheet({
 
     const getButtonText = () => {
         if (step === 4) return "Set password";
-        if (step === 5) return "Get started";
+        if (step === 5) return "Verify";
+        if (step === 6) return "Get started";
         return "Continue";
     };
 
@@ -279,7 +312,7 @@ function SignUpSheet({
                     <Animated.View
                         style={{
                             flexDirection: "row",
-                            width: CONTENT_WIDTH * 5,
+                            width: CONTENT_WIDTH * 6,
                             transform: [{ translateX: slideAnim }],
                             flex: 1,
                         }}
@@ -342,7 +375,7 @@ function SignUpSheet({
                             <TextInput
                                 style={styles.input}
                                 placeholder="abc123@lehigh.edu"
-                                placeholderTextColor="#ccc"
+                                placeholderTextColor="#b1b1b1ff"
                                 value={email}
                                 onChangeText={setEmail}
                                 autoCapitalize="none"
@@ -360,7 +393,7 @@ function SignUpSheet({
                             <TextInput
                                 style={styles.input}
                                 placeholder="First Name"
-                                placeholderTextColor="#ccc"
+                                placeholderTextColor="#b1b1b1ff"
                                 value={firstName}
                                 onChangeText={setFirstName}
                             />
@@ -371,7 +404,7 @@ function SignUpSheet({
                             <TextInput
                                 style={styles.input}
                                 placeholder="Last Name"
-                                placeholderTextColor="#ccc"
+                                placeholderTextColor="#b1b1b1ff"
                                 value={lastName}
                                 onChangeText={setLastName}
                             />
@@ -379,17 +412,35 @@ function SignUpSheet({
                                 <Text style={styles.errorText}>{errors.lastName}</Text>
                             )}
 
-                            <TextInput
-                                style={styles.input}
-                                placeholder="Phone Number"
-                                placeholderTextColor="#ccc"
-                                value={phoneNumber}
-                                onChangeText={setPhoneNumber}
-                                keyboardType="phone-pad"
-                            />
-                            {errors.phoneNumber && (
-                                <Text style={styles.errorText}>{errors.phoneNumber}</Text>
-                            )}
+                            <View style={{ flexDirection: 'row', gap: 12 }}>
+                                <View style={{ flex: 2 }}>
+                                    <TextInput
+                                        style={styles.input}
+                                        placeholder="Phone Number"
+                                        placeholderTextColor="#b1b1b1ff"
+                                        value={phoneNumber}
+                                        onChangeText={setPhoneNumber}
+                                        keyboardType="phone-pad"
+                                    />
+                                    {errors.phoneNumber && (
+                                        <Text style={styles.errorText}>{errors.phoneNumber}</Text>
+                                    )}
+                                </View>
+                                <View style={{ flex: 1 }}>
+                                    <TextInput
+                                        style={styles.input}
+                                        placeholder="Grad Year"
+                                        placeholderTextColor="#b1b1b1ff"
+                                        value={gradYear}
+                                        onChangeText={setGradYear}
+                                        keyboardType="number-pad"
+                                        maxLength={4}
+                                    />
+                                    {errors.gradYear && (
+                                        <Text style={styles.errorText}>{errors.gradYear}</Text>
+                                    )}
+                                </View>
+                            </View>
                         </View>
 
                         {/* Step 4 */}
@@ -399,7 +450,7 @@ function SignUpSheet({
                             <TextInput
                                 style={styles.input}
                                 placeholder="Choose a password"
-                                placeholderTextColor="#ccc"
+                                placeholderTextColor="#b1b1b1ff"
                                 value={password}
                                 onChangeText={setPassword}
                                 secureTextEntry
@@ -413,7 +464,7 @@ function SignUpSheet({
                             <TextInput
                                 style={styles.input}
                                 placeholder="Confirm your password"
-                                placeholderTextColor="#ccc"
+                                placeholderTextColor="#b1b1b1ff"
                                 value={confirmPassword}
                                 onChangeText={setConfirmPassword}
                                 secureTextEntry
@@ -424,6 +475,34 @@ function SignUpSheet({
                         </View>
 
                         {/* Step 5 */}
+                        <View style={{ width: CONTENT_WIDTH, paddingHorizontal: 4 }}>
+                            <Text style={styles.stepTitle}>Step 5.</Text>
+                            <Text style={styles.stepSubtitle}>Confirm your Account</Text>
+                            <Text style={[styles.stepSubtitle, { marginBottom: 24, fontSize: 16, fontWeight: '400' }]}>
+                                An email was sent to your school email with a verification code. Please enter here:
+                            </Text>
+
+                            <View style={{ flexDirection: 'row', gap: 8 }}>
+                                {verificationCode.map((digit, index) => (
+                                    <TextInput
+                                        key={index}
+                                        ref={(ref) => { inputRefs.current[index] = ref; }}
+                                        style={styles.codeInput}
+                                        value={digit}
+                                        onChangeText={(text) => handleCodeChange(text, index)}
+                                        onKeyPress={(e) => handleCodeKeyPress(e, index)}
+                                        keyboardType="number-pad"
+                                        maxLength={1}
+                                        selectionColor={Colors.light.amber}
+                                    />
+                                ))}
+                            </View>
+                            {errors.verificationCode && (
+                                <Text style={[styles.errorText, { marginTop: 16, textAlign: 'center' }]}>{errors.verificationCode}</Text>
+                            )}
+                        </View>
+
+                        {/* Step 6 */}
                         <View
                             style={{
                                 width: CONTENT_WIDTH,
@@ -524,7 +603,7 @@ function LoginSheet({
                     <TextInput
                         style={styles.input}
                         placeholder="abc123@lehigh.edu"
-                        placeholderTextColor="#ccc"
+                        placeholderTextColor="#b1b1b1ff"
                         value={email}
                         onChangeText={setEmail}
                         autoCapitalize="none"
@@ -535,7 +614,7 @@ function LoginSheet({
                     <TextInput
                         style={styles.input}
                         placeholder="Your password"
-                        placeholderTextColor="#ccc"
+                        placeholderTextColor="#b1b1b1ff"
                         value={password}
                         onChangeText={setPassword}
                         secureTextEntry
@@ -770,6 +849,19 @@ const styles = StyleSheet.create({
         color: "#d32f2f",
         marginTop: -4,
         marginBottom: 8,
+    },
+    codeInput: {
+        flex: 1,
+        backgroundColor: "#f5f5f5",
+        paddingVertical: 16,
+        borderRadius: 12,
+        fontSize: 24,
+        fontWeight: "bold",
+        textAlign: "center",
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.05,
+        shadowRadius: 2,
     },
     input: {
         width: "100%",
