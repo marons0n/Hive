@@ -220,7 +220,7 @@ Cookie: JSESSIONID=<session_id>
 
 ## 3. Listings Management
 
-### 3.1 Create Listing
+### 3.1 Create Listing **(COMPLETE)**
 **POST** `/listings`
 
 **Request Body**:
@@ -259,7 +259,7 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 3.2 Upload Listing Images
+### 3.2 Upload Listing Images **(COMPLETE)**
 **POST** `/listings/{listingId}/images`
 
 **Request**: Multipart form-data
@@ -285,7 +285,7 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 3.3 Get All Listings (Marketplace Feed)
+### 3.3 Get All Listings (Marketplace Feed) **(COMPLETE)**
 **GET** `/listings`
 
 **Query Parameters**:
@@ -339,7 +339,7 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 3.4 Get Listing Details
+### 3.4 Get Listing Details **(COMPLETE)**
 **GET** `/listings/{listingId}`
 
 **Response** (200):
@@ -379,7 +379,7 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 3.5 Update Listing
+### 3.5 Update Listing ***TODO!!!***
 **PUT** `/listings/{listingId}`
 
 **Request Body**:
@@ -395,7 +395,7 @@ Cookie: JSESSIONID=<session_id>
 
 **Response** (200): Updated listing object
 
-### 3.6 Change Listing Status
+### 3.6 Change Listing Status ***TODO!!!***
 **PATCH** `/listings/{listingId}/status`
 
 **Request Body**:
@@ -414,12 +414,12 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 3.7 Delete Listing
+### 3.7 Delete Listing ***TODO!!!***
 **DELETE** `/listings/{listingId}`
 
 **Response** (204): No content
 
-### 3.8 Get Recently Viewed Listings
+### 3.8 Get Recently Viewed Listings **(COMPLETE)**
 **GET** `/listings/recently-viewed`
 
 **Response** (200):
@@ -437,7 +437,7 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 3.9 Get Recommended Listings
+### 3.9 Get Recommended Listings ***TODO!!!***
 **GET** `/listings/recommended`
 
 **Query Parameters**:
@@ -450,7 +450,7 @@ Cookie: JSESSIONID=<session_id>
 
 ## 4. Categories
 
-### 4.1 Get All Categories
+### 4.1 Get All Categories **(COMPLETE)**
 **GET** `/categories`
 
 **Response** (200):
@@ -479,7 +479,7 @@ Cookie: JSESSIONID=<session_id>
 
 ## 5. Favorites (Saved Listings)
 
-### 5.1 Add to Favorites
+### 5.1 Add to Favorites ***TODO!!!***
 **POST** `/favorites`
 
 **Request Body**:
@@ -498,7 +498,7 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 5.2 Get User's Favorites
+### 5.2 Get User's Favorites ***TODO!!!***
 **GET** `/favorites`
 
 **Query Parameters**:
@@ -526,7 +526,7 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 5.3 Remove from Favorites
+### 5.3 Remove from Favorites ***TODO!!!***
 **DELETE** `/favorites/{listingId}`
 
 **Response** (204): No content
@@ -535,7 +535,7 @@ Cookie: JSESSIONID=<session_id>
 
 ## 6. Messaging
 
-### 6.1 Create/Get Conversation
+### 6.1 Create/Get Conversation  **(COMPLETE)**
 **POST** `/conversations`
 
 **Request Body**:
@@ -561,7 +561,7 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 6.2 Get All Conversations
+### 6.2 Get All Conversations **(COMPLETE)**
 **GET** `/conversations`
 
 **Query Parameters**:
@@ -590,7 +590,7 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 6.3 Get Conversation Messages
+### 6.3 Get Conversation Messages **(COMPLETE)**
 **GET** `/conversations/{conversationId}/messages`
 
 **Query Parameters**:
@@ -624,7 +624,7 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 6.4 Send Message
+### 6.4 Send Message **(COMPLETE)**
 **POST** `/conversations/{conversationId}/messages`
 
 **Request Body**:
@@ -646,7 +646,7 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 6.5 Mark Messages as Read
+### 6.5 Mark Messages as Read **(COMPLETE)**
 **PATCH** `/conversations/{conversationId}/mark-read`
 
 **Response** (200):
@@ -656,7 +656,7 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 6.6 Get Unread Message Count
+### 6.6 Get Unread Message Count **(COMPLETE)**
 **GET** `/messages/unread-count`
 
 **Response** (200):
@@ -670,7 +670,7 @@ Cookie: JSESSIONID=<session_id>
 
 ## 7. Trade Offers
 
-### 7.1 Create Trade Offer
+### 7.1 Create Trade Offer ***TODO!!!***
 **POST** `/trades`
 
 **Request Body**:
@@ -706,7 +706,7 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 7.2 Get Received Trade Offers
+### 7.2 Get Received Trade Offers ***TODO!!!***
 **GET** `/trades/received`
 
 **Query Parameters**:
@@ -746,7 +746,7 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 7.3 Get Sent Trade Offers
+### 7.3 Get Sent Trade Offers ***TODO!!!***
 **GET** `/trades/sent`
 
 **Response** (200): Similar structure to received trades
@@ -770,7 +770,7 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 7.5 Cancel Trade Offer
+### 7.5 Cancel Trade Offer ***TODO!!!***
 **DELETE** `/trades/{tradeId}`
 
 **Response** (204): No content
@@ -779,7 +779,7 @@ Cookie: JSESSIONID=<session_id>
 
 ## 8. Reviews
 
-### 8.1 Create Review
+### 8.1 Create Review ***TODO!!!***
 **POST** `/reviews`
 
 **Request Body**:
@@ -809,7 +809,7 @@ Cookie: JSESSIONID=<session_id>
 
 ## 9. Search
 
-### 10.1 Search Listings
+### 10.1 Search Listings 
 **GET** `/search`
 
 **Query Parameters**:
