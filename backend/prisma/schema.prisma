@@ -46,6 +46,22 @@ model User {
   @@map("users")
 }
 
+model PendingUser {
+  id                Int      @id @default(autoincrement())
+  email             String   @unique
+  passwordHash      String
+  firstName         String
+  lastName          String
+  university        String
+  graduationYear    Int
+  phoneNumber       String
+  verificationCode  String
+  expiresAt         DateTime
+  createdAt         DateTime @default(now())
+
+  @@map("pending_users")
+}
+
 model Conversation {
   id        Int      @id @default(autoincrement())
   userAId   Int

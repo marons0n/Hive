@@ -1,6 +1,11 @@
 import { Request, Response } from 'express';
 import bcrypt from 'bcrypt';
 import prisma from '../utils/prisma';
+import { sendVerificationEmail } from '../utils/mailer';
+
+function generateVerificationCode(): string {
+    return Math.floor(100000 + Math.random() * 900000).toString();
+}
 
 export const register = async (req: Request, res: Response) => {
     console.log('register route hit');
@@ -22,8 +27,22 @@ export const register = async (req: Request, res: Response) => {
 
         const passwordHash = await bcrypt.hash(password, 10); //hash pw
 
-        const user = await prisma.user.create({
-            data: {
+        const verificationCode = generateVerificationCode();
+        const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
+
+        await prisma.pendingUser.upsert({
+            where: { email },
+            update: {
+                passwordHash,
+                firstName,
+                lastName,
+                university,
+                graduationYear,
+                phoneNumber,
+                verificationCode,
+                expiresAt,
+            },
+            create: {
                 email,
                 passwordHash,
                 firstName,
@@ -31,15 +50,82 @@ export const register = async (req: Request, res: Response) => {
                 university,
                 graduationYear,
                 phoneNumber,
+                verificationCode,
+                expiresAt,
             },
         });
 
-        return res.status(201).json({
-            message: 'Registration successful',
-            userId: user.id,
+        try {
+            await sendVerificationEmail(email, verificationCode);
+        } catch (emailError) {
+            console.error('Failed to send verification email:', emailError);
+            return res.status(500).json({ error: 'Failed to send verification email' });
+        }
+
+        return res.status(200).json({
+            message: 'Verification email sent',
         });
     } catch (error) {
         console.error('Registration error:', error);
+        return res.status(500).json({ error: 'Internal server error' });
+    }
+};
+
+export const verifyEmail = async (req: Request, res: Response) => {
+    try {
+        const { email, verificationCode } = req.body;
+
+        if (!email || !verificationCode) {
+            return res.status(400).json({ error: 'Missing email or verification code' });
+        }
+
+        const pendingUser = await prisma.pendingUser.findUnique({
+            where: { email }
+        });
+
+        if (!pendingUser) {
+            return res.status(404).json({ error: 'No pending registration found for this email' });
+        }
+
+        if (pendingUser.verificationCode !== verificationCode) {
+            return res.status(400).json({ error: 'Invalid verification code' });
+        }
+
+        if (new Date() > pendingUser.expiresAt) {
+            return res.status(400).json({ error: 'Verification code has expired' });
+        }
+
+        // Check if user somehow was registered in the meantime
+        const existingUser = await prisma.user.findUnique({
+            where: { email }
+        });
+
+        if (existingUser) {
+            return res.status(409).json({ error: 'User already exists' });
+        }
+
+        const user = await prisma.user.create({
+            data: {
+                email: pendingUser.email,
+                passwordHash: pendingUser.passwordHash,
+                firstName: pendingUser.firstName,
+                lastName: pendingUser.lastName,
+                university: pendingUser.university,
+                graduationYear: pendingUser.graduationYear,
+                phoneNumber: pendingUser.phoneNumber,
+            },
+        });
+
+        await prisma.pendingUser.delete({
+            where: { email }
+        });
+
+        return res.status(201).json({
+            message: 'Email verified and registration successful',
+            userId: user.id,
+        });
+    } catch (error) {
+        console.error('Email verification error:', error);
         return res.status(500).json({ error: 'Internal server error' });
     }
 };
