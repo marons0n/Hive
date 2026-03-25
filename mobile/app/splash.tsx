@@ -272,7 +272,40 @@ function SignUpSheet({
                     setErrors({ confirmPassword: "Network error. Try again." });
                 }
             } else if (step === 5) {
-                setStep(6);
+                try {
+                    const API_URL =
+                        process.env.EXPO_PUBLIC_API_URL || "http://localhost:8080";
+                    const res = await fetch(`${API_URL}/api/v1/auth/verify-email`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            email,
+                            verificationCode: verificationCode.join(""),
+                        }),
+                    });
+
+                    if (!res.ok) {
+                        const data = await res.json();
+                        setErrors({ verificationCode: data.error || "Verification failed" });
+                        return;
+                    }
+
+                    // Autologin after verification
+                    const loginRes = await fetch(`${API_URL}/api/v1/auth/login`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ email, password }),
+                    });
+
+                    if (loginRes.ok) {
+                        const loginData = await loginRes.json();
+                        await SecureStore.setItemAsync("userSession", JSON.stringify(loginData));
+                    }
+
+                    setStep(6);
+                } catch (err) {
+                    setErrors({ verificationCode: "Network error. Try again." });
+                }
             } else {
                 router.replace("/(tabs)/home");
             }

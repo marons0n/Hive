@@ -30,6 +30,8 @@ export const register = async (req: Request, res: Response) => {
         const verificationCode = generateVerificationCode();
         const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
 
+        console.log(`[REGISTER] Upserting PendingUser for ${email} with verification code: ${verificationCode}`);
+
         await prisma.pendingUser.upsert({
             where: { email },
             update: {
@@ -56,9 +58,11 @@ export const register = async (req: Request, res: Response) => {
         });
 
         try {
+            console.log(`[REGISTER] Dispatching email to ${email}`);
             await sendVerificationEmail(email, verificationCode);
+            console.log(`[REGISTER] Verification email successfully sent to ${email}`);
         } catch (emailError) {
-            console.error('Failed to send verification email:', emailError);
+            console.error('[REGISTER] Failed to send verification email:', emailError);
             return res.status(500).json({ error: 'Failed to send verification email' });
         }
 
@@ -72,29 +76,37 @@ export const register = async (req: Request, res: Response) => {
 };
 
 export const verifyEmail = async (req: Request, res: Response) => {
+    console.log('[VERIFY-EMAIL] Route hit');
+    console.log('[VERIFY-EMAIL] Payload:', req.body);
     try {
         const { email, verificationCode } = req.body;
 
         if (!email || !verificationCode) {
+            console.log('[VERIFY-EMAIL] Missing email or code');
             return res.status(400).json({ error: 'Missing email or verification code' });
         }
 
+        console.log(`[VERIFY-EMAIL] Looking up PendingUser for ${email}`);
         const pendingUser = await prisma.pendingUser.findUnique({
             where: { email }
         });
 
         if (!pendingUser) {
+            console.log(`[VERIFY-EMAIL] No pending user found for ${email}`);
             return res.status(404).json({ error: 'No pending registration found for this email' });
         }
 
         if (pendingUser.verificationCode !== verificationCode) {
+            console.log(`[VERIFY-EMAIL] Code mismatch. Expected: ${pendingUser.verificationCode}, Received: ${verificationCode}`);
             return res.status(400).json({ error: 'Invalid verification code' });
         }
 
         if (new Date() > pendingUser.expiresAt) {
+            console.log(`[VERIFY-EMAIL] Code for ${email} expired at ${pendingUser.expiresAt}`);
             return res.status(400).json({ error: 'Verification code has expired' });
         }
 
+        console.log(`[VERIFY-EMAIL] Code verified! Creating actual user for ${email}...`);
         // Check if user somehow was registered in the meantime
         const existingUser = await prisma.user.findUnique({
             where: { email }
@@ -116,10 +128,14 @@ export const verifyEmail = async (req: Request, res: Response) => {
             },
         });
 
+        console.log(`[VERIFY-EMAIL] Actual user created with ID: ${user.id}`);
+
+        console.log(`[VERIFY-EMAIL] Deleting PendingUser record for ${email}`);
         await prisma.pendingUser.delete({
             where: { email }
         });
 
+        console.log(`[VERIFY-EMAIL] Process complete. User ${email} successfully registered and verified!`);
         return res.status(201).json({
             message: 'Email verified and registration successful',
             userId: user.id,
