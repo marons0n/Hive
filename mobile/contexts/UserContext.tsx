@@ -31,6 +31,7 @@ const UserContext = createContext<UserContextType>({
 });
 
 export const UserProvider = ({ children }: { children: React.ReactNode }) => {
+    console.log("User/me endpoint attempted")
     const [user, setUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(true);
 
@@ -44,18 +45,16 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
                     setUser(data.user);
                 }
             } else {
-                console.error('Failed to fetch user', await res.text());
+                console.log('Failed to fetch user', await res.text());
             }
         } catch (error) {
-            console.error('Error fetching user context:', error);
+            console.log('Error fetching user context:', error);
         } finally {
             setLoading(false);
         }
     };
 
-    useEffect(() => {
-        refreshUser();
-    }, []);
+
 
     return (
         <UserContext.Provider value={{ user, setUser, loading, refreshUser }}>
