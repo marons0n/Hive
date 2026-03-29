@@ -5,6 +5,7 @@ import { useRouter, useFocusEffect } from 'expo-router';
 
 import { ThemedText } from '@/components/themed-text';
 import { Colors } from '@/constants/theme';
+import { IconSymbol } from '@/components/ui/icon-symbol';
 
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080';
 
@@ -68,6 +69,9 @@ export default function ChatListScreen() {
     <SafeAreaView style={[styles.container, { backgroundColor }]} edges={['top']}>
       <View style={styles.header}>
         <Text style={styles.pageTitle}>Messages</Text>
+        <TouchableOpacity style={styles.plusButton} activeOpacity={0.8}>
+          <IconSymbol name="plus" size={24} color="#ffffff" />
+        </TouchableOpacity>
       </View>
 
       {loading && !refreshing ? (
@@ -132,6 +136,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: 20,
     paddingTop: 20,
     marginBottom: 24,
@@ -140,6 +145,19 @@ const styles = StyleSheet.create({
     fontSize: 32,
     fontWeight: 'bold',
     color: '#000',
+  },
+  plusButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#F4B400',
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
   },
   listContent: {
     paddingHorizontal: 18,
