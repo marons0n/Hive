@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import bcrypt from 'bcrypt';
 import prisma from '../utils/prisma';
-import { sendVerificationEmail } from '../utils/mailer';
+import { sendVerificationEmail, sendPasswordResetEmail } from '../utils/mailer';
 
 function generateVerificationCode(): string {
     return Math.floor(100000 + Math.random() * 900000).toString();
@@ -142,6 +142,102 @@ export const verifyEmail = async (req: Request, res: Response) => {
         });
     } catch (error) {
         console.error('Email verification error:', error);
+        return res.status(500).json({ error: 'Internal server error' });
+    }
+};
+
+export const forgotPassword = async (req: Request, res: Response) => {
+    try {
+        const { email } = req.body;
+
+        if (!email) {
+            return res.status(400).json({ error: 'Missing email' });
+        }
+
+        const user = await prisma.user.findUnique({
+            where: { email },
+        });
+
+        if (!user) {
+            return res.status(404).json({ error: 'No user found with this email' });
+        }
+
+        const verificationCode = generateVerificationCode();
+        const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
+
+        await prisma.passwordReset.upsert({
+            where: { email },
+            update: {
+                verificationCode,
+                expiresAt,
+            },
+            create: {
+                email,
+                verificationCode,
+                expiresAt,
+            },
+        });
+
+        try {
+            await sendPasswordResetEmail(email, verificationCode);
+        } catch (emailError) {
+            console.error('[FORGOT-PASSWORD] Failed to send email:', emailError);
+            return res.status(500).json({ error: 'Failed to send password reset email' });
+        }
+
+        return res.status(200).json({ message: 'Password reset code sent to email' });
+    } catch (error) {
+        console.error('Forgot password error:', error);
+        return res.status(500).json({ error: 'Internal server error' });
+    }
+};
+
+export const resetPassword = async (req: Request, res: Response) => {
+    try {
+        const { email, verificationCode, newPassword } = req.body;
+
+        if (!email || !verificationCode || !newPassword) {
+            return res.status(400).json({ error: 'Missing email, verification code, or new password' });
+        }
+
+        const passwordReset = await prisma.passwordReset.findUnique({
+            where: { email }
+        });
+
+        if (!passwordReset) {
+            return res.status(404).json({ error: 'No password reset request found for this email' });
+        }
+
+        if (passwordReset.verificationCode !== verificationCode) {
+            return res.status(400).json({ error: 'Invalid verification code' });
+        }
+
+        if (new Date() > passwordReset.expiresAt) {
+            return res.status(400).json({ error: 'Verification code has expired' });
+        }
+
+        const user = await prisma.user.findUnique({
+            where: { email }
+        });
+
+        if (!user) {
+            return res.status(404).json({ error: 'User not found' });
+        }
+
+        const passwordHash = await bcrypt.hash(newPassword, 10);
+
+        await prisma.user.update({
+            where: { email },
+            data: { passwordHash }
+        });
+
+        await prisma.passwordReset.delete({
+            where: { email }
+        });
+
+        return res.status(200).json({ message: 'Password has been safely reset' });
+    } catch (error) {
+        console.error('Reset password error:', error);
         return res.status(500).json({ error: 'Internal server error' });
     }
 };
