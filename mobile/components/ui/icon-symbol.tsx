@@ -28,6 +28,7 @@ const MAPPING = {
   'shippingbox.fill': 'inventory',
   'gearshape.fill': 'settings',
   'info.circle.fill': 'info',
+  'plus': 'add',
 } as IconMapping;
 
 /**

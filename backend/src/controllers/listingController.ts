@@ -79,28 +79,27 @@ export const createListing = async (req: Request, res: Response) => {
             return res.status(400).json({ error: 'Invalid isTradeable' });
         }
 
-        if (!categoryIdsParsed) {
-            return res.status(400).json({ error: 'categoryIds must be an array of 1-3 category IDs' });
-        }
-
-        const uniqueCategoryIds = Array.from(new Set(categoryIdsParsed));
-        if (uniqueCategoryIds.length !== categoryIdsParsed.length) {
+        const categoryIdsPassed = categoryIdsParsed || [];
+        const uniqueCategoryIds = Array.from(new Set(categoryIdsPassed));
+        if (uniqueCategoryIds.length !== categoryIdsPassed.length) {
             return res.status(400).json({ error: 'Duplicate categoryIds are not allowed' });
         }
 
-        if (uniqueCategoryIds.length < 1 || uniqueCategoryIds.length > 3) {
-            return res.status(400).json({ error: 'categoryIds must be an array of 1-3 category IDs' });
+        if (uniqueCategoryIds.length > 3) {
+            return res.status(400).json({ error: 'categoryIds can have at most 3 category IDs' });
         }
 
-        const categories = await prisma.category.findMany({
-            where: { id: { in: uniqueCategoryIds } },
-            select: { id: true, name: true },
-        });
+        if (uniqueCategoryIds.length > 0) {
+            const categories = await prisma.category.findMany({
+                where: { id: { in: uniqueCategoryIds } },
+                select: { id: true, name: true },
+            });
 
-        if (categories.length !== uniqueCategoryIds.length) {
-            const found = new Set(categories.map((c) => c.id));
-            const missing = uniqueCategoryIds.filter((id) => !found.has(id));
-            return res.status(400).json({ error: `Unknown categoryIds: ${missing.join(',')}` });
+            if (categories.length !== uniqueCategoryIds.length) {
+                const found = new Set(categories.map((c) => c.id));
+                const missing = uniqueCategoryIds.filter((id) => !found.has(id));
+                return res.status(400).json({ error: `Unknown categoryIds: ${missing.join(',')}` });
+            }
         }
 
         const created = await prisma.listing.create({
