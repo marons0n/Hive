@@ -10,6 +10,14 @@ import { useUser } from '../../contexts/UserContext';
 
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ? `${process.env.EXPO_PUBLIC_API_URL}/api/v1` : 'http://localhost:8080/api/v1';
 
+const normalizeImageUrl = (url: string | null) => {
+    if (!url) return null;
+    const baseUrl = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080';
+    return url
+        .replace('http://localhost:8080', baseUrl)
+        .replace('http://127.0.0.1:8080', baseUrl);
+};
+
 export default function ListingDetailScreen() {
     const { id } = useLocalSearchParams();
     const router = useRouter();
@@ -23,7 +31,7 @@ export default function ListingDetailScreen() {
         const fetchListing = async () => {
             try {
                 setLoading(true);
-                const res = await fetch(`${API_BASE_URL}/listings/${id}`);
+                const res = await fetch(`${API_BASE_URL}/listings/${id}`, { credentials: 'include' });
                 const data = await res.json();
                 if (data) setListing(data);
             } catch (err) {
@@ -45,6 +53,7 @@ export default function ListingDetailScreen() {
             setStartingChat(true);
             const res = await fetch(`${API_BASE_URL}/conversations`, {
                 method: 'POST',
+                credentials: 'include',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ otherUserId: Number(listing.userId) }),
             });
@@ -88,7 +97,8 @@ export default function ListingDetailScreen() {
         );
     }
 
-    const imageUrl = listing.images && listing.images.length > 0 ? listing.images[0].imageUrl : null;
+    const imageUrlRaw = listing.images && listing.images.length > 0 ? listing.images[0].imageUrl : null;
+    const imageUrl = normalizeImageUrl(imageUrlRaw);
 
     return (
         <SafeAreaView style={styles.container} edges={['top']}>

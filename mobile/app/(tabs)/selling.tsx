@@ -1,48 +1,127 @@
-import React from 'react';
-import { StyleSheet, View, Text, ScrollView, TouchableOpacity, Dimensions, ActionSheetIOS } from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import {
+    ActivityIndicator,
+    StyleSheet,
+    View,
+    Text,
+    ScrollView,
+    TouchableOpacity,
+    Dimensions,
+    Image,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { Colors } from '@/constants/theme';
+import { useUser } from '@/contexts/UserContext';
 
 const { width } = Dimensions.get('window');
 
-// Mock data
-const MOCK_ACTIVE_LISTINGS = [
-    { id: '1', title: 'Product 1', price: '$45' },
-    { id: '2', title: 'Product 1', price: '$45' },
-];
+const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080';
 
-const MOCK_INACTIVE_LISTINGS = [
-    { id: '3', title: 'Product 1', price: '$45' },
-];
+const normalizeImageUrl = (url: string | undefined) => {
+    if (!url) return undefined;
+    const baseUrl = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080';
+    return url
+        .replace('http://localhost:8080', baseUrl)
+        .replace('http://127.0.0.1:8080', baseUrl);
+};
+
+type Listing = {
+    id: number;
+    title: string;
+    price: string | number;
+    status?: string;
+    images?: { thumbnailUrl?: string; imageUrl?: string }[];
+};
 
 export default function SellingScreen() {
     const router = useRouter();
+    const { user, refreshUser } = useUser();
 
-    const renderItem = (item: any, isSold = false) => (
-        <TouchableOpacity key={item.id} style={styles.itemContainer} activeOpacity={0.8}>
-            <View style={[styles.imagePlaceholder, isSold && styles.imagePlaceholderSold]}>
-                {isSold && <Text style={styles.soldText}>Sold!</Text>}
-            </View>
-            <Text style={styles.itemTitle}>{item.title}</Text>
-            <Text style={styles.itemPrice}>{item.price}</Text>
-        </TouchableOpacity>
+    const [activeListings, setActiveListings] = useState<Listing[]>([]);
+    const [inactiveListings, setInactiveListings] = useState<Listing[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    const userId = useMemo(() => (user as any)?.id as number | undefined, [user]);
+
+    const fetchMyListings = useCallback(async () => {
+        try {
+            setLoading(true);
+
+            if (!userId) {
+                await refreshUser();
+                return;
+            }
+
+            const res = await fetch(
+                `${API_BASE_URL}/api/v1/listings?userId=${encodeURIComponent(String(userId))}&size=50`,
+                { credentials: 'include' }
+            );
+
+            if (!res.ok) {
+                console.log('Failed to fetch my listings', await res.text());
+                setActiveListings([]);
+                setInactiveListings([]);
+                return;
+            }
+
+            const data = await res.json();
+            const content: Listing[] = data?.content || [];
+
+            setActiveListings(content.filter((l) => l.status === 'ACTIVE' || !l.status));
+            setInactiveListings(content.filter((l) => l.status === 'SOLD' || l.status === 'INACTIVE'));
+        } catch (e) {
+            console.log('Error fetching my listings', e);
+            setActiveListings([]);
+            setInactiveListings([]);
+        } finally {
+            setLoading(false);
+        }
+    }, [refreshUser, userId]);
+
+    useFocusEffect(
+        useCallback(() => {
+            fetchMyListings();
+        }, [fetchMyListings])
     );
 
-    const handleAddPress = () => {
-        ActionSheetIOS.showActionSheetWithOptions(
-            {
-                options: ['Cancel', 'Create New Product', 'Create New Service'],
-                cancelButtonIndex: 0,
-            },
-            (buttonIndex) => {
-                if (buttonIndex === 1) {
-                    router.push('/listing/create-product');
-                } else if (buttonIndex === 2) {
-                    router.push('/listing/create-service');
+    const formatPrice = (value: Listing['price']) => {
+        const raw = String(value ?? '').trim();
+        if (!raw) return '';
+        return raw.startsWith('$') ? raw : `$${raw}`;
+    };
+
+    const renderItem = (item: Listing, isSold = false) => {
+        const thumbnailUrlRaw = item.images?.[0]?.thumbnailUrl || item.images?.[0]?.imageUrl;
+        const thumbnailUrl = normalizeImageUrl(thumbnailUrlRaw);
+
+        return (
+            <TouchableOpacity
+                key={String(item.id)}
+                style={styles.itemContainer}
+                activeOpacity={0.8}
+                onPress={() =>
+                    router.push({
+                        pathname: '/listing/[id]',
+                        params: { id: String(item.id) },
+                    } as any)
                 }
-            }
+            >
+                <View style={[styles.imagePlaceholder, isSold && styles.imagePlaceholderSold]}>
+                    {thumbnailUrl ? (
+                        <Image source={{ uri: thumbnailUrl }} style={styles.itemImage} />
+                    ) : isSold ? (
+                        <Text style={styles.soldText}>Sold!</Text>
+                    ) : null}
+                </View>
+            <Text style={styles.itemTitle}>{item.title}</Text>
+            <Text style={styles.itemPrice}>{formatPrice(item.price)}</Text>
+            </TouchableOpacity>
         );
+    };
+
+    const handleAddPress = () => {
+        router.push('/listing/create');
     };
 
     return (
@@ -68,15 +147,21 @@ export default function SellingScreen() {
                         <Text style={styles.viewDraftsText}>View drafts</Text>
                     </TouchableOpacity>
                 </View>
-                <View style={styles.grid}>
-                    {MOCK_ACTIVE_LISTINGS.map(item => renderItem(item, false))}
-                </View>
+                {loading ? (
+                    <View style={{ paddingVertical: 26, alignItems: 'center' }}>
+                        <ActivityIndicator size="large" color={Colors.light.amber} />
+                    </View>
+                ) : (
+                    <View style={styles.grid}>
+                        {activeListings.map((item) => renderItem(item, false))}
+                    </View>
+                )}
 
                 <View style={styles.divider} />
 
                 <Text style={styles.sectionHeader}>Inactive</Text>
                 <View style={styles.grid}>
-                    {MOCK_INACTIVE_LISTINGS.map(item => renderItem(item, true))}
+                    {inactiveListings.map((item) => renderItem(item, item.status === 'SOLD'))}
                 </View>
 
             </ScrollView>
@@ -105,16 +190,16 @@ const styles = StyleSheet.create({
     pageTitle: {
         fontSize: 32,
         fontWeight: 'bold',
-        color: '#000',
+        color: Colors.light.text,
     },
     addButton: {
-        backgroundColor: '#F4B400',
+        backgroundColor: Colors.light.amber,
         paddingHorizontal: 16,
         paddingVertical: 8,
         borderRadius: 20,
     },
     addButtonText: {
-        color: '#fff',
+        color: Colors.light.background,
         fontSize: 15,
         fontWeight: '600',
     },
@@ -127,7 +212,7 @@ const styles = StyleSheet.create({
     sectionHeader: {
         fontSize: 20,
         fontWeight: '400',
-        color: '#000',
+        color: Colors.light.text,
     },
     viewDraftsText: {
         fontSize: 15,
@@ -151,6 +236,11 @@ const styles = StyleSheet.create({
         marginBottom: 8,
         justifyContent: 'center',
         alignItems: 'center',
+        overflow: 'hidden',
+    },
+    itemImage: {
+        width: '100%',
+        height: '100%',
     },
     imagePlaceholderSold: {
         backgroundColor: '#AFAFAF',

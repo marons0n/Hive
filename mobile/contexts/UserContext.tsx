@@ -1,4 +1,4 @@
-import React, { createContext, useState, useEffect, useContext } from 'react';
+import React, { createContext, useState, useEffect, useContext, useCallback } from 'react';
 
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080';
 
@@ -35,10 +35,10 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
     const [user, setUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(true);
 
-    const refreshUser = async () => {
+    const refreshUser = useCallback(async () => {
         try {
             setLoading(true);
-            const res = await fetch(`${API_BASE_URL}/api/v1/users/me`);
+            const res = await fetch(`${API_BASE_URL}/api/v1/users/me`, { credentials: 'include' });
             if (res.ok) {
                 const data = await res.json();
                 if (data.user) {
@@ -46,13 +46,19 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
                 }
             } else {
                 console.log('Failed to fetch user', await res.text());
+                setUser(null);
             }
         } catch (error) {
             console.log('Error fetching user context:', error);
+            setUser(null);
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
+
+    useEffect(() => {
+        refreshUser();
+    }, [refreshUser]);
 
 
 

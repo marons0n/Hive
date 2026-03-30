@@ -16,7 +16,7 @@ export const Colors = {
     icon: '#687076',
     tabIconDefault: '#687076',
     tabIconSelected: '#000000',
-    amber: '#F4B400',
+    amber: '#EEAC11',
     darkButton: '#826518',
   },
   dark: {
@@ -26,7 +26,7 @@ export const Colors = {
     icon: '#9BA1A6',
     tabIconDefault: '#9BA1A6',
     tabIconSelected: tintColorDark,
-    amber: '#F4B400',
+    amber: '#EEAC11',
     darkButton: '#826518',
   },
 };

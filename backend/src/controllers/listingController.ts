@@ -372,7 +372,8 @@ export const uploadListingImages = async (req: Request, res: Response) => {
             return res.status(400).json({ error: 'No files uploaded' });
         }
 
-        const serverUrl = process.env.API_URL || 'http://localhost:8080';
+        const inferredBaseUrl = `${req.protocol}://${req.get('host')}`;
+        const serverUrl = (process.env.API_URL && process.env.API_URL.trim()) || inferredBaseUrl;
 
         // Check current images count to calculate display order
         const currentCount = await prisma.listingImage.count({
