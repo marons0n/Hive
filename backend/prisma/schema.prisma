@@ -227,6 +227,16 @@ model ListingImage {
   @@map("listing_images")
 }
 
+model PasswordReset {
+  id               Int      @id @default(autoincrement())
+  email            String   @unique
+  verificationCode String
+  expiresAt        DateTime
+  createdAt        DateTime @default(now())
+
+  @@map("password_resets")
+}
+
 // Used by connect-pg-simple for express-session persistence.
 // We track it in Prisma so `prisma migrate dev` doesn't report drift.
 model Session {

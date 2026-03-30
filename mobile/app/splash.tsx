@@ -11,6 +11,7 @@ import {
     Platform,
     Keyboard,
     KeyboardEvent,
+    Alert,
 } from "react-native";
 import { Colors } from "@/constants/theme";
 import { useRouter } from "expo-router";
@@ -568,9 +569,11 @@ function SignUpSheet({
 function LoginSheet({
     isOpen,
     onClose,
+    onForgot,
 }: {
     isOpen: boolean;
     onClose: () => void;
+    onForgot: () => void;
 }) {
     const router = useRouter();
     const [email, setEmail] = useState("");
@@ -653,6 +656,10 @@ function LoginSheet({
                         secureTextEntry
                     />
 
+                    <TouchableOpacity onPress={onForgot} style={{ alignSelf: 'flex-start', marginTop: 4, marginBottom: 16 }}>
+                        <Text style={{ color: Colors.light.amber, fontWeight: '600' }}>Forgot password?</Text>
+                    </TouchableOpacity>
+
                     {error ? <Text style={styles.errorText}>{error}</Text> : null}
                 </View>
 
@@ -671,8 +678,272 @@ function LoginSheet({
     );
 }
 
+function ForgotPasswordSheet({
+    isOpen,
+    onClose,
+}: {
+    isOpen: boolean;
+    onClose: () => void;
+}) {
+    const [step, setStep] = useState(1);
+    const slideAnim = useRef(new Animated.Value(0)).current;
+
+    const [email, setEmail] = useState("");
+    const [verificationCode, setVerificationCode] = useState(["", "", "", "", "", ""]);
+    const [password, setPassword] = useState("");
+    const [confirmPassword, setConfirmPassword] = useState("");
+    const inputRefs = useRef<Array<TextInput | null>>([]);
+    const [errors, setErrors] = useState<{ [key: string]: string }>({});
+
+    useEffect(() => {
+        if (!isOpen) {
+            setStep(1);
+            slideAnim.setValue(0);
+            setEmail("");
+            setVerificationCode(["", "", "", "", "", ""]);
+            setPassword("");
+            setConfirmPassword("");
+            setErrors({});
+        }
+    }, [isOpen]);
+
+    useEffect(() => {
+        Animated.timing(slideAnim, {
+            toValue: -1 * (step - 1) * CONTENT_WIDTH,
+            duration: 300,
+            useNativeDriver: true,
+        }).start();
+    }, [step]);
+
+    const validateStep = (currentStep: number) => {
+        const newErrors: { [key: string]: string } = {};
+        let isValid = true;
+
+        if (currentStep === 1) {
+            if (!email.trim().endsWith("@lehigh.edu")) {
+                newErrors.email = "must end in @lehigh.edu";
+                isValid = false;
+            }
+        } else if (currentStep === 2) {
+            if (verificationCode.some(digit => !digit)) {
+                newErrors.verificationCode = "please enter the full 6-digit code";
+                isValid = false;
+            }
+        } else if (currentStep === 3) {
+            if (password.length < 7) {
+                newErrors.password = "must be 7 character minimum";
+                isValid = false;
+            }
+            if (password !== confirmPassword) {
+                newErrors.confirmPassword = "passwords must match";
+                isValid = false;
+            }
+        }
+
+        setErrors(newErrors);
+        return isValid;
+    };
+
+    const handleCodeChange = (text: string, index: number) => {
+        const newCode = [...verificationCode];
+        newCode[index] = text;
+        setVerificationCode(newCode);
+
+        if (text && index < 5) {
+            inputRefs.current[index + 1]?.focus();
+        }
+    };
+
+    const handleCodeKeyPress = (e: any, index: number) => {
+        if (e.nativeEvent.key === "Backspace" && !verificationCode[index] && index > 0) {
+            inputRefs.current[index - 1]?.focus();
+        }
+    };
+
+    const handleContinue = async () => {
+        Keyboard.dismiss();
+        if (validateStep(step)) {
+            const API_URL = process.env.EXPO_PUBLIC_API_URL || "http://localhost:8080";
+            
+            if (step === 1) {
+                try {
+                    const res = await fetch(`${API_URL}/api/v1/auth/forgot-password`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ email }),
+                    });
+                    
+                    if (!res.ok) {
+                        const data = await res.json();
+                        setErrors({ email: data.error || "Failed to send reset code" });
+                        return;
+                    }
+                    setStep(2);
+                } catch (err) {
+                    setErrors({ email: "Network error. Try again." });
+                }
+            } else if (step === 2) {
+                setStep(3);
+            } else if (step === 3) {
+                try {
+                    const res = await fetch(`${API_URL}/api/v1/auth/reset-password`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ 
+                            email, 
+                            verificationCode: verificationCode.join(""), 
+                            newPassword: password 
+                        }),
+                    });
+
+                    if (!res.ok) {
+                        const data = await res.json();
+                        setErrors({ confirmPassword: data.error || "Failed to reset password" });
+                        return;
+                    }
+
+                    Alert.alert("Success", "Password reset successfully. Please log in.");
+                    onClose();
+                } catch (err) {
+                    setErrors({ confirmPassword: "Network error. Try again." });
+                }
+            }
+        }
+    };
+
+    const handleBack = () => {
+        Keyboard.dismiss();
+        if (step > 1) {
+            setStep(step - 1);
+        } else {
+            onClose();
+        }
+    };
+
+    const getButtonText = () => {
+        if (step === 1) return "Send Code";
+        if (step === 2) return "Next";
+        if (step === 3) return "Reset Password";
+        return "Continue";
+    };
+
+    return (
+        <BottomSheet isOpen={isOpen} onClose={onClose}>
+            <View style={styles.sheetContent}>
+                {/* Header */}
+                <View style={styles.header}>
+                    <TouchableOpacity onPress={handleBack} style={styles.backButton}>
+                        <Ionicons name="chevron-back" size={24} color="black" />
+                    </TouchableOpacity>
+                    <Text style={styles.createAccountTitle}>Reset Password</Text>
+                </View>
+                <View style={styles.separator} />
+
+                {/* Steps */}
+                <View style={{ width: CONTENT_WIDTH, overflow: "hidden", flex: 1 }}>
+                    <Animated.View
+                        style={{
+                            flexDirection: "row",
+                            width: CONTENT_WIDTH * 3,
+                            transform: [{ translateX: slideAnim }],
+                            flex: 1,
+                        }}
+                    >
+                        {/* Step 1: Email */}
+                        <View style={{ width: CONTENT_WIDTH, paddingHorizontal: 4 }}>
+                            <Text style={styles.stepTitle}>Step 1.</Text>
+                            <Text style={styles.stepSubtitle}>Enter your email</Text>
+                            <TextInput
+                                style={styles.input}
+                                placeholder="abc123@lehigh.edu"
+                                placeholderTextColor="#b1b1b1ff"
+                                value={email}
+                                onChangeText={setEmail}
+                                autoCapitalize="none"
+                                keyboardType="email-address"
+                            />
+                            {errors.email && (
+                                <Text style={styles.errorText}>{errors.email}</Text>
+                            )}
+                        </View>
+
+                        {/* Step 2: Code */}
+                        <View style={{ width: CONTENT_WIDTH, paddingHorizontal: 4 }}>
+                            <Text style={styles.stepTitle}>Step 2.</Text>
+                            <Text style={styles.stepSubtitle}>Enter 6-digit code</Text>
+                            <Text style={[styles.stepSubtitle, { marginBottom: 24, fontSize: 16, fontWeight: '400' }]}>
+                                A code was sent to your email.
+                            </Text>
+
+                            <View style={{ flexDirection: 'row', gap: 8 }}>
+                                {verificationCode.map((digit, index) => (
+                                    <TextInput
+                                        key={index}
+                                        ref={(ref) => { inputRefs.current[index] = ref; }}
+                                        style={styles.codeInput}
+                                        value={digit}
+                                        onChangeText={(text) => handleCodeChange(text, index)}
+                                        onKeyPress={(e) => handleCodeKeyPress(e, index)}
+                                        keyboardType="number-pad"
+                                        maxLength={1}
+                                        selectionColor={Colors.light.amber}
+                                    />
+                                ))}
+                            </View>
+                            {errors.verificationCode && (
+                                <Text style={[styles.errorText, { marginTop: 16, textAlign: 'center' }]}>{errors.verificationCode}</Text>
+                            )}
+                        </View>
+
+                        {/* Step 3: New Password */}
+                        <View style={{ width: CONTENT_WIDTH, paddingHorizontal: 4 }}>
+                            <Text style={styles.stepTitle}>Step 3.</Text>
+                            <Text style={styles.stepSubtitle}>Set new password</Text>
+                            <TextInput
+                                style={styles.input}
+                                placeholder="Choose a new password"
+                                placeholderTextColor="#b1b1b1ff"
+                                value={password}
+                                onChangeText={setPassword}
+                                secureTextEntry
+                            />
+                            {errors.password && (
+                                <Text style={styles.errorText}>{errors.password}</Text>
+                            )}
+                            <Text style={[styles.stepSubtitle, { marginTop: 24 }]}>
+                                Confirm new password
+                            </Text>
+                            <TextInput
+                                style={styles.input}
+                                placeholder="Confirm your new password"
+                                placeholderTextColor="#b1b1b1ff"
+                                value={confirmPassword}
+                                onChangeText={setConfirmPassword}
+                                secureTextEntry
+                            />
+                            {errors.confirmPassword && (
+                                <Text style={styles.errorText}>{errors.confirmPassword}</Text>
+                            )}
+                        </View>
+
+                    </Animated.View>
+                </View>
+
+                {/* Continue Button */}
+                <TouchableOpacity
+                    style={styles.continueButton}
+                    onPress={handleContinue}
+                    activeOpacity={0.8}
+                >
+                    <Text style={styles.continueButtonText}>{getButtonText()}</Text>
+                </TouchableOpacity>
+            </View>
+        </BottomSheet>
+    );
+}
+
 export default function SplashScreen() {
-    const [activeSheet, setActiveSheet] = useState<"signup" | "login" | null>(
+    const [activeSheet, setActiveSheet] = useState<"signup" | "login" | "forgot" | null>(
         null,
     );
     const logoAnim = useRef(new Animated.Value(0)).current;
@@ -692,6 +963,7 @@ export default function SplashScreen() {
 
     const openSignUp = () => setActiveSheet("signup");
     const openLogin = () => setActiveSheet("login");
+    const openForgot = () => setActiveSheet("forgot");
     const closeSheet = () => setActiveSheet(null);
 
     return (
@@ -727,7 +999,8 @@ export default function SplashScreen() {
             </View>
 
             <SignUpSheet isOpen={activeSheet === "signup"} onClose={closeSheet} />
-            <LoginSheet isOpen={activeSheet === "login"} onClose={closeSheet} />
+            <LoginSheet isOpen={activeSheet === "login"} onClose={closeSheet} onForgot={openForgot} />
+            <ForgotPasswordSheet isOpen={activeSheet === "forgot"} onClose={closeSheet} />
         </View>
     );
 }
