@@ -27,7 +27,7 @@ Cookie: JSESSIONID=<session_id>
 
 ---
 
-## 1. Authentication (Simplified for MVP)
+## 1. Authentication **(ALL COMPLETE)**
 
 ### 1.1 Register New User **(COMPLETE)**
 **POST** `/auth/register`
@@ -45,15 +45,67 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
+**Response** (200):
+```json
+{
+  "message": "Verification email sent"
+}
+```
+
+### 1.2 Verify Email **(COMPLETE)**
+**POST** `/auth/verify-email`
+
+**Request Body**:
+```json
+{
+  "email": "student@lehigh.edu",
+  "verificationCode": "123456"
+}
+```
+
 **Response** (201):
 ```json
 {
-  "message": "Registration successful",
+  "message": "Email verified and registration successful",
   "userId": 123
 }
 ```
 
-### 1.2 Login **(COMPLETE)**
+### 1.3 Check Email **(COMPLETE)**
+**POST** `/auth/check-email`
+
+**Request Body**:
+```json
+{
+  "email": "student@lehigh.edu"
+}
+```
+
+**Response** (200):
+```json
+{
+  "message": "Email is available"
+}
+```
+
+### 1.4 Forgot Password Request **(COMPLETE)**
+**POST** `/auth/forgot-password`
+
+**Request Body**:
+```json
+{
+  "email": "student@lehigh.edu"
+}
+```
+
+**Response** (200):
+```json
+{
+  "message": "Password reset code sent to email"
+}
+```
+
+### 1.5 Login **(COMPLETE)**
 **POST** `/auth/login` 
 
 **Request Body**:
@@ -78,19 +130,19 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 1.3 Logout **(COMPLETE)**
+### 1.6 Logout **(COMPLETE)**
 **POST** `/auth/logout`
 
 **Response** (204): No content
 
-### 1.4 Reset Password ***(TODO!!)***
+### 1.7 Reset Password **(COMPLETE)**
 **POST** `/auth/reset-password`
 
 **Request Body**:
 ```json
 {
   "email": "student@lehigh.edu",
-  "currentPassword": "OldPass123!",
+  "verificationCode": "123456",
   "newPassword": "NewSecurePass123!"
 }
 ```
@@ -98,7 +150,7 @@ Cookie: JSESSIONID=<session_id>
 **Response** (200):
 ```json
 {
-  "message": "Password updated successfully"
+  "message": "Password has been safely reset"
 }
 ```
 
@@ -143,8 +195,12 @@ Cookie: JSESSIONID=<session_id>
 
 **Response** (200): Updated user object
 
+### 2.3 Delete Current User **(COMPLETE)**
+**DELETE** `/users/me`
 
-### 2.3 Get User By ID **(COMPLETE)**
+**Response** (204): No content
+
+### 2.4 Get User By ID **(COMPLETE)**
 **GET** `/users/{userId}` 
 
 **Response** (200):
@@ -163,7 +219,7 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 2.4 Get User's Active Listings **(COMPLETE)**
+### 2.5 Get User's Active Listings **(COMPLETE)**
 **GET** `/users/{userId}/listings?status=ACTIVE`
 
 **Query Parameters**:
@@ -191,7 +247,7 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 2.5 Get User Reviews ***TODO!!!***
+### 2.6 Get User Reviews ***TODO!!!***
 **GET** `/users/{userId}/reviews`
 
 **Query Parameters**:
@@ -807,7 +863,63 @@ Cookie: JSESSIONID=<session_id>
 
 ---
 
-## 9. Search
+## 9. Home Feed
+
+### 9.1 Get Home Feed **(COMPLETE)**
+**GET** `/home`
+
+**Query Parameters**:
+- `forYouSize` (optional, default: 10, max: 50): Number of "For You" items to retrieve
+
+**Response** (200):
+```json
+{
+  "categories": [
+    {
+      "id": 1,
+      "name": "Furniture",
+      "description": "Beds, desks, chairs, storage",
+      "listingCount": 45
+    }
+  ],
+  "recentlyViewed": [
+    {
+      "id": 789,
+      "title": "Queen Bed Frame - white",
+      "price": 100.00,
+      "thumbnailUrl": "https://cdn.hive.app/listings/789_1_thumb.jpg",
+      "viewedAt": "2026-02-01T10:00:00Z"
+    }
+  ],
+  "forYou": [
+    {
+      "id": 789,
+      "userId": 123,
+      "userName": "John Doe",
+      "userProfilePicture": "/uploads/profiles/123.jpg",
+      "title": "Queen Bed Frame - white",
+      "description": "Gently used bed frame...",
+      "price": 100.00,
+      "condition": "GOOD",
+      "categories": [
+        {"id": 1, "name": "Furniture"}
+      ],
+      "images": [
+        {"thumbnailUrl": "/uploads/listings/789_1_thumb.jpg"}
+      ],
+      "location": "TBD",
+      "isTradeable": true,
+      "viewsCount": 45,
+      "isFavorited": false,
+      "createdAt": "2026-01-20T10:00:00Z"
+    }
+  ]
+}
+```
+
+---
+
+## 10. Search
 
 ### 10.1 Search Listings 
 **GET** `/search`
