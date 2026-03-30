@@ -1,5 +1,6 @@
-import { Tabs } from 'expo-router';
-import React, { useEffect } from 'react';
+import { Tabs, Redirect } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import { View, ActivityIndicator } from 'react-native';
 
 import { HapticTab } from '@/components/haptic-tab';
 import { IconSymbol } from '@/components/ui/icon-symbol';
@@ -10,11 +11,24 @@ import { useUser } from '../../contexts/UserContext';
 export default function TabLayout() {
   const colorScheme = useColorScheme();
   const theme = Colors[(colorScheme ?? 'light') as 'light' | 'dark'];
-  const { refreshUser } = useUser();
+  const { user, loading, refreshUser } = useUser();
+  const [initialCheckDone, setInitialCheckDone] = useState(false);
 
   useEffect(() => {
-    refreshUser();
+    refreshUser().finally(() => setInitialCheckDone(true));
   }, []);
+
+  if (!initialCheckDone || loading) {
+    return (
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+        <ActivityIndicator size="large" color="#F4B400" />
+      </View>
+    );
+  }
+
+  if (!user) {
+    return <Redirect href="/splash" />;
+  }
 
   return (
     <Tabs

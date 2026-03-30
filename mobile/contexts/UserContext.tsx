@@ -1,4 +1,5 @@
 import React, { createContext, useState, useEffect, useContext, useCallback } from 'react';
+import * as SecureStore from 'expo-secure-store';
 
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080';
 
@@ -47,10 +48,12 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
             } else {
                 console.log('Failed to fetch user', await res.text());
                 setUser(null);
+                await SecureStore.deleteItemAsync("userSession");
             }
         } catch (error) {
             console.log('Error fetching user context:', error);
             setUser(null);
+            await SecureStore.deleteItemAsync("userSession");
         } finally {
             setLoading(false);
         }
