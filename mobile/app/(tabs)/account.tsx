@@ -40,7 +40,7 @@ export default function AccountScreen() {
 
                 {/* Menu Items */}
                 <View style={styles.menuContainer}>
-                    <MenuItem icon="heart.fill" title="View saved" onPress={() => router.push('/account/favorites' as any)} />
+                    <MenuItem icon="heart.fill" title="View Favorites" onPress={() => router.push('/account/favorites' as any)} />
                     <MenuItem icon="shippingbox.fill" title="Purchases" />
                     <MenuItem icon="gearshape.fill" title="Settings" />
                     <MenuItem icon="info.circle.fill" title="About Hive" hasBottomBorder={false} />

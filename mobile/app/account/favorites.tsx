@@ -1,34 +1,47 @@
-import React, { useState } from 'react';
-import { StyleSheet, View, Text, TouchableOpacity, Image, ScrollView } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { StyleSheet, View, Text, TouchableOpacity, Image, ScrollView, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack, useRouter } from 'expo-router';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Colors } from '@/constants/theme';
 import { ThemedText } from '@/components/themed-text';
 
+const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080';
+
+const normalizeImageUrl = (url: string | null) => {
+    if (!url) return undefined;
+    return url
+        .replace('http://localhost:8080', API_BASE_URL)
+        .replace('http://127.0.0.1:8080', API_BASE_URL);
+};
+
 export default function FavoritesScreen() {
     const router = useRouter();
 
-    const [favorites] = useState([
-        {
-            id: '1',
-            title: 'Vintage Leather Jacket',
-            price: '$120.00',
-            imageUrl: 'https://images.unsplash.com/photo-1551028719-00167b16eac5?fit=crop&w=500&q=80',
-        },
-        {
-            id: '2',
-            title: 'MacBook Pro M1 2020',
-            price: '$850.00',
-            imageUrl: 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?fit=crop&w=500&q=80',
-        },
-        {
-            id: '3',
-            title: 'Mechanical Keyboard',
-            price: '$45.00',
-            imageUrl: 'https://images.unsplash.com/photo-1595225476474-97560ac0526e?fit=crop&w=500&q=80',
-        }
-    ]);
+    const [favorites, setFavorites] = useState<any[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchFavorites = async () => {
+            try {
+                const res = await fetch(`${API_BASE_URL}/api/v1/favorites`, {
+                    credentials: 'include'
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data?.content) {
+                        setFavorites(data.content);
+                    }
+                }
+            } catch (error) {
+                console.error('Error fetching favorites:', error);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchFavorites();
+    }, []);
 
     return (
         <SafeAreaView style={styles.safeArea}>
@@ -44,7 +57,9 @@ export default function FavoritesScreen() {
             </View>
 
             <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-                {favorites.length === 0 ? (
+                {loading ? (
+                    <ActivityIndicator size="large" color="#F4B400" style={{ marginTop: 60 }} />
+                ) : favorites.length === 0 ? (
                     <View style={styles.emptyContainer}>
                         <IconSymbol name="heart.slash.fill" size={48} color="#CCC" />
                         <Text style={styles.emptyText}>You haven't favorited any items yet.</Text>
@@ -53,21 +68,21 @@ export default function FavoritesScreen() {
                     <View style={styles.listContainer}>
                         {favorites.map((item) => (
                             <TouchableOpacity
-                                key={item.id}
+                                key={item.id.toString()}
                                 style={styles.itemContainer}
-                                onPress={() => router.push(`/listing/${item.id}`)}
+                                onPress={() => router.push(`/listing/${item.listing.id}`)}
                                 activeOpacity={0.9}
                             >
-                                {item.imageUrl ? (
-                                    <Image style={styles.imagePlaceholder} source={{ uri: item.imageUrl }} />
+                                {item.listing.thumbnailUrl ? (
+                                    <Image style={styles.imagePlaceholder} source={{ uri: normalizeImageUrl(item.listing.thumbnailUrl) }} />
                                 ) : (
                                     <View style={styles.imagePlaceholder} />
                                 )}
                                 <View style={styles.details}>
                                     <ThemedText style={styles.title} numberOfLines={1}>
-                                        {item.title}
+                                        {item.listing.title}
                                     </ThemedText>
-                                    <ThemedText style={styles.price}>{item.price}</ThemedText>
+                                    <ThemedText style={styles.price}>${item.listing.price}</ThemedText>
                                 </View>
                             </TouchableOpacity>
                         ))}

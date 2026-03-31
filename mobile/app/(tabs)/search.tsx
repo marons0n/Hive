@@ -78,7 +78,7 @@ export default function SearchScreen() {
                 <ThemedText style={styles.listingTitle} numberOfLines={2}>
                     {item.title}
                 </ThemedText>
-                <ThemedText style={styles.listingPrice}>{item.price}</ThemedText>
+                <ThemedText style={styles.listingPrice}>${item.price}</ThemedText>
             </View>
         </TouchableOpacity>
     );

@@ -22,10 +22,17 @@ export default function ListingDetailScreen() {
     const { id } = useLocalSearchParams();
     const router = useRouter();
     const { user } = useUser();
-    
+
     const [listing, setListing] = useState<any>(null);
     const [loading, setLoading] = useState(true);
     const [startingChat, setStartingChat] = useState(false);
+    const [isFavorited, setIsFavorited] = useState(false);
+
+    useEffect(() => {
+        if (listing && typeof listing.isFavorited === 'boolean') {
+            setIsFavorited(listing.isFavorited);
+        }
+    }, [listing]);
 
     useEffect(() => {
         const fetchListing = async () => {
@@ -46,9 +53,37 @@ export default function ListingDetailScreen() {
         }
     }, [id]);
 
+    const handleToggleFavorite = async () => {
+        if (!listing?.id) return;
+
+        const newStatus = !isFavorited;
+        setIsFavorited(newStatus); // Optimistic UI update
+
+        try {
+            if (newStatus) {
+                // Add to favorites
+                await fetch(`${API_BASE_URL}/favorites`, {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ listingId: Number(listing.id) }),
+                });
+            } else {
+                // Remove from favorites
+                await fetch(`${API_BASE_URL}/favorites/${listing.id}`, {
+                    method: 'DELETE',
+                    credentials: 'include',
+                });
+            }
+        } catch (error) {
+            console.error('Error toggling favorite:', error);
+            setIsFavorited(!newStatus); // Revert on failure
+        }
+    };
+
     const handleMessageUser = async () => {
         if (!listing?.userId) return;
-        
+
         try {
             setStartingChat(true);
             const res = await fetch(`${API_BASE_URL}/conversations`, {
@@ -119,8 +154,13 @@ export default function ListingDetailScreen() {
                 )}
 
                 {/* Title and Price */}
-                <ThemedText style={styles.title}>{listing.title}</ThemedText>
-                <ThemedText style={styles.price}>{listing.price}</ThemedText>
+                <View style={styles.titleRow}>
+                    <ThemedText style={styles.title}>{listing.title}</ThemedText>
+                    <TouchableOpacity onPress={handleToggleFavorite} style={styles.heartIcon}>
+                        <IconSymbol name="heart.fill" size={28} color={isFavorited ? "#FF3B30" : "#D1D1D6"} />
+                    </TouchableOpacity>
+                </View>
+                <ThemedText style={styles.price}>${listing.price}</ThemedText>
 
                 {/* User Info */}
                 <View style={styles.userInfoContainer}>
@@ -199,12 +239,23 @@ const styles = StyleSheet.create({
         borderRadius: 16,
         marginBottom: 20,
     },
+    titleRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        marginBottom: 8,
+        paddingTop: 5,
+    },
     title: {
+        flex: 1,
         fontSize: 28,
         fontWeight: '700',
         color: '#000',
-        marginBottom: 8,
-        paddingTop: 5,
+        marginRight: 12,
+        paddingTop: 10,
+    },
+    heartIcon: {
+        padding: 4,
     },
     price: {
         fontSize: 18,
