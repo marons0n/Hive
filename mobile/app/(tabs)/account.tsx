@@ -44,15 +44,15 @@ export default function AccountScreen() {
                     <MenuItem icon="shippingbox.fill" title="Purchases" />
                     <MenuItem icon="gearshape.fill" title="Settings" />
                     <MenuItem icon="info.circle.fill" title="About Hive" hasBottomBorder={false} />
-                    <MenuItem 
-                        icon="arrow.right.square.fill" 
-                        title="Logout" 
-                        hasBottomBorder={false} 
+                    <MenuItem
+                        icon="arrow.right.square.fill"
+                        title="Logout"
+                        hasBottomBorder={false}
                         onPress={async () => {
                             try {
                                 const API_URL = process.env.EXPO_PUBLIC_API_URL || "http://localhost:8080";
                                 await fetch(`${API_URL}/api/v1/auth/logout`, { method: "POST" });
-                            } catch (e) {}
+                            } catch (e) { }
                             await SecureStore.deleteItemAsync("userSession");
                             router.replace("/splash");
                         }}
@@ -102,7 +102,9 @@ const styles = StyleSheet.create({
         backgroundColor: Colors.light.background,
     },
     header: {
-        backgroundColor: '#EFEFEF',
+        //backgroundColor: '#EFEFEF',
+        //backgroundColor: Colors.light.amber,
+
         flexDirection: 'row',
         paddingHorizontal: 24,
         paddingVertical: 36,

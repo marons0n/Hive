@@ -28,7 +28,7 @@ export const getMe = async (req: Request, res: Response) => {
                 profilePictureUrl: true,
                 bio: true,
                 rating: true,
-                totalReviews: true,
+                totalRatings: true,
                 isActive: true,
                 lastLogin: true,
                 createdAt: true,
@@ -40,7 +40,13 @@ export const getMe = async (req: Request, res: Response) => {
             return res.status(404).json({ error: 'User not found' });
         }
 
-        return res.status(200).json({ user });
+        const { rating, totalRatings, ...restUser } = user;
+        const userOut = {
+            ...restUser,
+            hasTopRatedBadge: Number(rating) >= 4.0,
+        };
+
+        return res.status(200).json({ user: userOut });
     } catch (error) {
         console.error('Error fetching current user:', error);
         return res.status(500).json({ error: 'Internal server error' });
@@ -87,7 +93,7 @@ export const updateMe = async (req: Request, res: Response) => {
                 profilePictureUrl: true,
                 bio: true,
                 rating: true,
-                totalReviews: true,
+                totalRatings: true,
                 isActive: true,
                 lastLogin: true,
                 createdAt: true,
@@ -95,7 +101,13 @@ export const updateMe = async (req: Request, res: Response) => {
             },
         });
 
-        return res.status(200).json({ user: updated });
+        const { rating, totalRatings, ...restUser } = updated;
+        const userOut = {
+            ...restUser,
+            hasTopRatedBadge: Number(rating) >= 4.0,
+        };
+
+        return res.status(200).json({ user: userOut });
     } catch (error: any) {
         // Prisma throws when record doesn't exist
         if (error?.code === 'P2025') {
@@ -149,7 +161,7 @@ export const getUserById = async (req: Request, res: Response) => {
                 profilePictureUrl: true,
                 bio: true,
                 rating: true,
-                totalReviews: true,
+                totalRatings: true,
                 createdAt: true,
             },
         });
@@ -166,8 +178,7 @@ export const getUserById = async (req: Request, res: Response) => {
             university: user.university,
             profilePicture: user.profilePictureUrl,
             bio: user.bio,
-            rating: user.rating,
-            totalReviews: user.totalReviews,
+            hasTopRatedBadge: Number(user.rating) >= 4.0,
             memberSince: user.createdAt,
         });
     } catch (error) {

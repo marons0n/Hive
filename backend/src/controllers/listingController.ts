@@ -333,7 +333,7 @@ export const getListingDetails = async (req: Request, res: Response) => {
             userId: listing.userId,
             userName: `${listing.user.firstName} ${listing.user.lastName}`,
             userProfilePicture: listing.user.profilePictureUrl,
-            userRating: listing.user.rating,
+            hasTopRatedBadge: Number(listing.user.rating) >= 4.0,
             title: listing.title,
             description: listing.description,
             price: listing.price,

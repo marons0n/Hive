@@ -24,15 +24,15 @@ model User {
   profilePictureUrl String?
   bio               String?
   rating            Decimal   @default(0) @db.Decimal(3, 2)
-  totalReviews      Int       @default(0)
+  totalRatings      Int       @default(0)
   isActive          Boolean   @default(true)
   lastLogin         DateTime?
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
   listings       Listing[]
-  buyerReviews   Review[]       @relation("BuyerReviews")
-  sellerReviews  Review[]       @relation("SellerReviews")
+  ratingsGiven   Rating[]       @relation("RatingsGiven")
+  ratingsReceived Rating[]       @relation("RatingsReceived")
   favorites      Favorite[]
   recentSearches RecentSearch[]
   recentViewed   RecentViewed[]
@@ -105,7 +105,7 @@ model Listing {
   soldAt      DateTime?
 
   user              User              @relation(fields: [userId], references: [id])
-  reviews           Review[]
+  ratings           Rating[]
   favorites         Favorite[]
   recentViewed      RecentViewed[]
   listingCategories ListingCategory[]
@@ -137,21 +137,20 @@ model Message {
   @@map("messages")
 }
 
-model Review {
+model Rating {
   id        Int      @id @default(autoincrement())
-  buyerId   Int
-  sellerId  Int
+  raterId   Int
+  rateeId   Int
   listingId Int
-  rating    Float
-  comment   String?
+  rating    Int
   createdAt DateTime @default(now())
 
-  buyer   User    @relation("BuyerReviews", fields: [buyerId], references: [id])
-  seller  User    @relation("SellerReviews", fields: [sellerId], references: [id])
+  rater   User    @relation("RatingsGiven", fields: [raterId], references: [id])
+  ratee   User    @relation("RatingsReceived", fields: [rateeId], references: [id])
   listing Listing @relation(fields: [listingId], references: [id])
 
-  @@unique([buyerId, sellerId, listingId])
-  @@map("reviews")
+  @@unique([raterId, rateeId, listingId])
+  @@map("ratings")
 }
 
 model Favorite {
