@@ -134,7 +134,7 @@ export default function HomeScreen() {
         <View style={styles.recentItemImagePlaceholder} />
       )}
       <ThemedText style={styles.itemTitle} numberOfLines={1}>{item.title}</ThemedText>
-      <ThemedText style={styles.itemPrice}>{item.price}</ThemedText>
+      <ThemedText style={styles.itemPrice}>${item.price}</ThemedText>
     </TouchableOpacity>
   );
 
@@ -227,7 +227,7 @@ export default function HomeScreen() {
               )}
               <View style={styles.forYouDetails}>
                 <ThemedText style={styles.forYouTitle} numberOfLines={1}>{item.title}</ThemedText>
-                <ThemedText style={styles.itemPrice}>{item.price}</ThemedText>
+                <ThemedText style={styles.itemPrice}>${item.price}</ThemedText>
               </View>
             </TouchableOpacity>
           ))}
