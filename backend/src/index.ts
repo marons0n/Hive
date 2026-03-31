@@ -12,7 +12,6 @@ import homeRoutes from './routes/homeRoutes';
 import userRoutes from './routes/userRoutes';
 import messageRoutes from './routes/messageRoutes';
 import conversationRoutes from './routes/conversationRoutes';
-import ratingRoutes from './routes/ratingRoutes';
 
 export const app = express();
 const PORT = process.env.PORT || 8080;
@@ -58,7 +57,6 @@ app.use('/api/v1/home', homeRoutes);
 app.use('/api/v1/users', userRoutes);
 app.use('/api/v1/messages', messageRoutes);
 app.use('/api/v1/conversations', conversationRoutes);
-app.use('/api/v1/ratings', ratingRoutes);
 
 // Health Check
 app.get('/health', async (req, res) => {

@@ -53,7 +53,8 @@ describe('Public user routes', () => {
         expect(res.body).toHaveProperty('firstName', user.firstName);
         expect(res.body).toHaveProperty('lastName', user.lastName);
         expect(res.body).toHaveProperty('university', user.university);
-        expect(res.body).toHaveProperty('hasTopRatedBadge');
+        expect(res.body).toHaveProperty('rating');
+        expect(res.body).toHaveProperty('totalReviews');
         expect(res.body).toHaveProperty('memberSince');
 
         // cleanup
