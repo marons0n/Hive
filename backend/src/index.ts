@@ -81,15 +81,7 @@ if (fs.existsSync(webIndexPath)) {
   app.use(express.static(webBuildDir));
 
   // SPA fallback: send index.html for non-API routes.
-  app.get('*', (req, res, next) => {
-    if (
-      req.path.startsWith('/api/') ||
-      req.path.startsWith('/uploads') ||
-      req.path.startsWith('/health')
-    ) {
-      return next();
-    }
-
+  app.get(/^(?!\/api\/|\/uploads|\/health).*/, (req, res) => {
     return res.sendFile(webIndexPath);
   });
 } else {
