@@ -92,7 +92,12 @@ export default function CreateListingWizardScreen() {
 
     try {
       setIsSubmitting(true);
-      const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080';
+      const defaultApiBaseUrl =
+        typeof window !== 'undefined' && (window as any)?.location?.origin
+          ? (window as any).location.origin
+          : 'http://localhost:8080';
+
+      const apiUrl = process.env.EXPO_PUBLIC_API_URL || defaultApiBaseUrl;
 
       const createRes = await fetch(`${apiUrl}/api/v1/listings`, {
         method: 'POST',

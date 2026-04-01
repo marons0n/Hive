@@ -16,11 +16,16 @@ import { useUser } from '@/contexts/UserContext';
 
 const { width } = Dimensions.get('window');
 
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080';
+const DEFAULT_API_BASE_URL =
+    typeof window !== 'undefined' && (window as any)?.location?.origin
+        ? (window as any).location.origin
+        : 'http://localhost:8080';
+
+const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || DEFAULT_API_BASE_URL;
 
 const normalizeImageUrl = (url: string | undefined) => {
     if (!url) return undefined;
-    const baseUrl = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080';
+    const baseUrl = process.env.EXPO_PUBLIC_API_URL || DEFAULT_API_BASE_URL;
     return url
         .replace('http://localhost:8080', baseUrl)
         .replace('http://127.0.0.1:8080', baseUrl);

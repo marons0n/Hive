@@ -8,7 +8,13 @@ import { Colors } from '@/constants/theme';
 
 import { useUser } from '../../contexts/UserContext';
 
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ? `${process.env.EXPO_PUBLIC_API_URL}/api/v1` : 'http://localhost:8080/api/v1';
+const DEFAULT_API_ORIGIN =
+    typeof window !== 'undefined' && (window as any)?.location?.origin
+        ? (window as any).location.origin
+        : 'http://localhost:8080';
+
+const API_ORIGIN = process.env.EXPO_PUBLIC_API_URL || DEFAULT_API_ORIGIN;
+const API_BASE_URL = `${API_ORIGIN}/api/v1`;
 
 const normalizeImageUrl = (url: string | null) => {
     if (!url) return null;

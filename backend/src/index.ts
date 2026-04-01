@@ -5,6 +5,7 @@ import session from 'express-session';
 import connectPgSimple from 'connect-pg-simple';
 import pg from 'pg';
 import path from 'path';
+import fs from 'fs';
 import authRoutes from './routes/authRoutes';
 import categoryRoutes from './routes/categoryRoutes';
 import listingRoutes from './routes/listingRoutes';
@@ -16,6 +17,9 @@ import favoriteRoutes from './routes/favoriteRoutes';
 
 export const app = express();
 const PORT = process.env.PORT || 8080;
+
+const webBuildDir = path.join(process.cwd(), 'web');
+const webIndexPath = path.join(webBuildDir, 'index.html');
 
 app.use('/uploads', express.static(path.join(__dirname, '../../uploads')));
 
@@ -71,9 +75,28 @@ app.get('/health', async (req, res) => {
     res.status(200).json({ status: 'ok', db: 'not connected', error: e?.message ?? String(e) });
   }
 });
-app.get("/", (req, res) => {
-  res.status(200).send("Hive backend is running");
-});
+
+// Serve Expo Web build (if present) at the root domain.
+if (fs.existsSync(webIndexPath)) {
+  app.use(express.static(webBuildDir));
+
+  // SPA fallback: send index.html for non-API routes.
+  app.get('*', (req, res, next) => {
+    if (
+      req.path.startsWith('/api/') ||
+      req.path.startsWith('/uploads') ||
+      req.path.startsWith('/health')
+    ) {
+      return next();
+    }
+
+    return res.sendFile(webIndexPath);
+  });
+} else {
+  app.get('/', (req, res) => {
+    res.status(200).send('Hive backend is running');
+  });
+}
 
 // Start Server (skip when imported by tests)
 if (process.env.NODE_ENV !== 'test') {

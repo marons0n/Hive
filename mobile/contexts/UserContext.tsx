@@ -1,7 +1,12 @@
 import React, { createContext, useState, useEffect, useContext, useCallback } from 'react';
 import * as SecureStore from 'expo-secure-store';
 
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080';
+const DEFAULT_API_BASE_URL =
+    typeof window !== 'undefined' && (window as any)?.location?.origin
+        ? (window as any).location.origin
+        : 'http://localhost:8080';
+
+const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || DEFAULT_API_BASE_URL;
 
 type User = {
     firstName?: string;
