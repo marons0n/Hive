@@ -17,7 +17,12 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Colors } from '@/constants/theme';
 import { useUser } from '../../contexts/UserContext';
 
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080';
+const DEFAULT_API_ORIGIN =
+  typeof window !== 'undefined' && (window as any)?.location?.origin
+    ? (window as any).location.origin
+    : 'http://localhost:8080';
+
+const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || DEFAULT_API_ORIGIN;
 
 type MessageInfo = {
   id: number;
@@ -30,13 +35,14 @@ type MessageInfo = {
 
 export default function ChatDetailScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ id: string; name?: string }>();
+  const params = useLocalSearchParams<{ id: string; name?: string; draft?: string }>();
   const conversationId = params.id;
   const { user } = useUser();
 
   const [messages, setMessages] = useState<MessageInfo[]>([]);
   const [loading, setLoading] = useState(true);
-  const [draft, setDraft] = useState('');
+  const initialDraft = typeof params.draft === 'string' ? params.draft : '';
+  const [draft, setDraft] = useState(initialDraft);
   const [sending, setSending] = useState(false);
   
   const scrollViewRef = useRef<ScrollView>(null);
@@ -57,9 +63,18 @@ export default function ChatDetailScreen() {
     markAsRead();
   }, [conversationId]);
 
+  useEffect(() => {
+    if (typeof params.draft !== 'string') return;
+    const text = params.draft.trim();
+    if (!text) return;
+    setDraft((prev) => (prev.trim() ? prev : text));
+  }, [params.draft]);
+
   const fetchMessages = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/conversations/${conversationId}/messages`);
+      const res = await fetch(`${API_BASE_URL}/api/v1/conversations/${conversationId}/messages`, {
+        credentials: 'include',
+      });
       if (res.ok) {
         const data = await res.json();
         setMessages(data.content || []);
@@ -77,6 +92,7 @@ export default function ChatDetailScreen() {
     try {
       await fetch(`${API_BASE_URL}/api/v1/conversations/${conversationId}/mark-read`, {
         method: 'PATCH',
+        credentials: 'include',
       });
     } catch (error) {
       console.error('Error marking as read:', error);
@@ -90,6 +106,7 @@ export default function ChatDetailScreen() {
     try {
       const res = await fetch(`${API_BASE_URL}/api/v1/conversations/${conversationId}/messages`, {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ content: draft.trim() }),
       });
