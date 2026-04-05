@@ -73,10 +73,10 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="account"
+        name="selling"
         options={{
-          title: 'Account',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="person.fill" color={color} />,
+          title: 'Selling',
+          tabBarIcon: ({ color }) => <IconSymbol size={28} name="tag.fill" color={color} />,
         }}
       />
       <Tabs.Screen
@@ -94,10 +94,10 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="selling"
+        name="account"
         options={{
-          title: 'Selling',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="tag.fill" color={color} />,
+          title: 'Account',
+          tabBarIcon: ({ color }) => <IconSymbol size={28} name="person.fill" color={color} />,
         }}
       />
     </Tabs>
