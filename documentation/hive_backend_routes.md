@@ -440,7 +440,8 @@ Cookie: JSESSIONID=<session_id>
 ## 5. Favorites (Saved Listings)
 
 ### 5.1 Add to Favorites
-**POST** `/favorites`
+**POST** `/favorites`  
+**Alias:** **POST** `/users/{userId}/favorites`
 
 **Request Body**:
 ```json
@@ -459,7 +460,8 @@ Cookie: JSESSIONID=<session_id>
 ```
 
 ### 5.2 Get User's Favorites
-**GET** `/favorites`
+**GET** `/favorites`  
+**Alias:** **GET** `/users/{userId}/favorites`
 
 **Query Parameters**:
 - `page` (optional, default: 0)
@@ -487,7 +489,8 @@ Cookie: JSESSIONID=<session_id>
 ```
 
 ### 5.3 Remove from Favorites
-**DELETE** `/favorites/{listingId}`
+**DELETE** `/favorites/{listingId}`  
+**Alias:** **DELETE** `/users/{userId}/favorites/{listingId}`
 
 **Response** (204): No content
 
