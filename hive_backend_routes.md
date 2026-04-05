@@ -535,8 +535,9 @@ Cookie: JSESSIONID=<session_id>
 
 ## 5. Favorites (Saved Listings)
 
-### 5.1 Add to Favorites ***TODO!!!***
-**POST** `/favorites`
+### 5.1 Add to Favorites **(COMPLETE)**
+**POST** `/favorites`  
+**Alias:** **POST** `/users/{userId}/favorites`
 
 **Request Body**:
 ```json
@@ -554,8 +555,9 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 5.2 Get User's Favorites ***TODO!!!***
-**GET** `/favorites`
+### 5.2 Get User's Favorites **(COMPLETE)**
+**GET** `/favorites`  
+**Alias:** **GET** `/users/{userId}/favorites`
 
 **Query Parameters**:
 - `page` (optional, default: 0)
@@ -582,8 +584,9 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 5.3 Remove from Favorites ***TODO!!!***
-**DELETE** `/favorites/{listingId}`
+### 5.3 Remove from Favorites **(COMPLETE)**
+**DELETE** `/favorites/{listingId}`  
+**Alias:** **DELETE** `/users/{userId}/favorites/{listingId}`
 
 **Response** (204): No content
 

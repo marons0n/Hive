@@ -7,10 +7,34 @@ const assertAuthenticated = (req: Request): number | null => {
     return userId;
 };
 
+const resolveUserId = (req: Request, res: Response): number | null => {
+    const sessionUserId = assertAuthenticated(req);
+    if (!sessionUserId) {
+        res.status(401).json({ error: 'Unauthorized' });
+        return null;
+    }
+
+    const paramUserIdRaw = (req.params as any)?.userId;
+    if (paramUserIdRaw === undefined) return sessionUserId;
+
+    const paramUserId = Number(paramUserIdRaw);
+    if (!paramUserId || Number.isNaN(paramUserId)) {
+        res.status(400).json({ error: 'Invalid userId' });
+        return null;
+    }
+
+    if (paramUserId !== sessionUserId) {
+        res.status(403).json({ error: 'Forbidden' });
+        return null;
+    }
+
+    return sessionUserId;
+};
+
 export const addFavorite = async (req: Request, res: Response) => {
     try {
-        const userId = assertAuthenticated(req);
-        if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+        const userId = resolveUserId(req, res);
+        if (!userId) return;
 
         const listingId = Number(req.body.listingId);
         if (!listingId || Number.isNaN(listingId)) {
@@ -37,8 +61,8 @@ export const addFavorite = async (req: Request, res: Response) => {
 
 export const getFavorites = async (req: Request, res: Response) => {
     try {
-        const userId = assertAuthenticated(req);
-        if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+        const userId = resolveUserId(req, res);
+        if (!userId) return;
 
         const page = parseInt(req.query.page as string) || 0;
         const size = parseInt(req.query.size as string) || 20;
@@ -89,8 +113,8 @@ export const getFavorites = async (req: Request, res: Response) => {
 
 export const removeFavorite = async (req: Request, res: Response) => {
     try {
-        const userId = assertAuthenticated(req);
-        if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+        const userId = resolveUserId(req, res);
+        if (!userId) return;
 
         const listingId = Number(req.params.listingId);
         if (!listingId || Number.isNaN(listingId)) {
