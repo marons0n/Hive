@@ -52,13 +52,22 @@ export default function HomeScreen() {
       const rvData = await rvRes.json();
       if (rvData?.listings) setRecentlyViewed(rvData.listings);
 
-      // Fetch For You List (All listings for now)
-      const forYouRes = await fetch(`${API_BASE_URL}/listings?size=10`);
-      const forYouData = await forYouRes.json();
-      if (forYouData?.content) setForYouItems(forYouData.content);
-
     } catch (err) {
       console.error('Error fetching home data:', err);
+    }
+  };
+
+  const fetchForYouListings = async (categoryId: string | null) => {
+    try {
+      let url = `${API_BASE_URL}/listings?size=10`;
+      if (categoryId) {
+        url += `&categoryIds=${categoryId}`;
+      }
+      const forYouRes = await fetch(url);
+      const forYouData = await forYouRes.json();
+      if (forYouData?.content) setForYouItems(forYouData.content);
+    } catch (err) {
+      console.error('Error fetching For You listings:', err);
     }
   };
 
@@ -66,15 +75,23 @@ export default function HomeScreen() {
     const loadInitialData = async () => {
       setLoading(true);
       await fetchHomeData();
+      await fetchForYouListings(activeCategory);
       setLoading(false);
     };
     loadInitialData();
   }, []);
 
+  useEffect(() => {
+    if (!loading) {
+      fetchForYouListings(activeCategory);
+    }
+  }, [activeCategory]);
+
   const onRefresh = async () => {
     setRefreshing(true);
     const start = Date.now();
     await fetchHomeData();
+    await fetchForYouListings(activeCategory);
     const elapsed = Date.now() - start;
 
     // Ensure the animation has at least 3000ms to play its full 2-cycle slide effect
