@@ -61,8 +61,11 @@ export const register = async (req: Request, res: Response) => {
             console.log(`[REGISTER] Dispatching email to ${email}`);
             await sendVerificationEmail(email, verificationCode);
             console.log(`[REGISTER] Verification email successfully sent to ${email}`);
-        } catch (emailError) {
+        } catch (emailError: any) {
             console.error('[REGISTER] Failed to send verification email:', emailError);
+            if (emailError?.message === 'RateLimitExceeded') {
+                return res.status(429).json({ error: 'Please wait a minute before requesting another email.' });
+            }
             return res.status(500).json({ error: 'Failed to send verification email' });
         }
 
@@ -180,8 +183,11 @@ export const forgotPassword = async (req: Request, res: Response) => {
 
         try {
             await sendPasswordResetEmail(email, verificationCode);
-        } catch (emailError) {
+        } catch (emailError: any) {
             console.error('[FORGOT-PASSWORD] Failed to send email:', emailError);
+            if (emailError?.message === 'RateLimitExceeded') {
+                return res.status(429).json({ error: 'Please wait a minute before requesting another email.' });
+            }
             return res.status(500).json({ error: 'Failed to send password reset email' });
         }
 

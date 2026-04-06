@@ -1,6 +1,17 @@
 import nodemailer from 'nodemailer';
 import path from 'path';
 
+const lastEmailSentAt = new Map<string, number>();
+
+function checkRateLimit(to: string) {
+    const lastSent = lastEmailSentAt.get(to);
+    const now = Date.now();
+    if (lastSent && now - lastSent < 60000) {
+        throw new Error('RateLimitExceeded');
+    }
+    lastEmailSentAt.set(to, now);
+}
+
 const transporter = nodemailer.createTransport({
     service: 'gmail',
     auth: {
@@ -10,6 +21,7 @@ const transporter = nodemailer.createTransport({
 });
 
 export const sendVerificationEmail = async (to: string, code: string) => {
+    checkRateLimit(to);
     console.log("HIT!")
     try {
         await transporter.sendMail({
@@ -74,6 +86,7 @@ export const sendVerificationEmail = async (to: string, code: string) => {
 };
 
 export const sendPasswordResetEmail = async (to: string, code: string) => {
+    checkRateLimit(to);
     console.log("HIT Password Reset Email!")
     try {
         await transporter.sendMail({
