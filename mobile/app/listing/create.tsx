@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -45,6 +45,34 @@ export default function CreateListingWizardScreen() {
   const [images, setImages] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isNextHovered, setIsNextHovered] = useState(false);
+
+  const [categories, setCategories] = useState<any[]>([]);
+  const [selectedCategories, setSelectedCategories] = useState<number[]>([]);
+
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const defaultApiBaseUrl =
+          typeof window !== 'undefined' && (window as any)?.location?.origin
+            ? (window as any).location.origin
+            : 'http://localhost:8080';
+        const apiUrl = process.env.EXPO_PUBLIC_API_URL || defaultApiBaseUrl;
+
+        const catRes = await fetch(`${apiUrl}/api/v1/categories`);
+        const catData = await catRes.json();
+        if (catData?.categories) setCategories(catData.categories);
+      } catch (err) {
+        console.error('Error fetching categories:', err);
+      }
+    };
+    fetchCategories();
+  }, []);
+
+  const toggleCategory = (id: number) => {
+    setSelectedCategories((prev) =>
+      prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]
+    );
+  };
 
   const progress = useMemo(() => Math.min(Math.max(step / TOTAL_STEPS, 0), 1), [step]);
 
@@ -108,7 +136,7 @@ export default function CreateListingWizardScreen() {
           description: description.trim(),
           price: price.trim(),
           listingType,
-          categoryIds: [],
+          categoryIds: selectedCategories,
           isTradeable: forTrade,
         }),
       });
@@ -184,7 +212,7 @@ export default function CreateListingWizardScreen() {
         {/* Header */}
         <View style={styles.headerRow}>
           <Pressable onPress={goBack} style={styles.backButton} hitSlop={10}>
-            <IconSymbol name="chevron.left" size={24} color={Colors.light.amber} />
+            <IconSymbol name="chevron.left" size={24} color="#000000" />
           </Pressable>
           <Text style={[Typography.h2, styles.headerTitle]}>Create a Listing</Text>
         </View>
@@ -232,6 +260,46 @@ export default function CreateListingWizardScreen() {
                 placeholderTextColor={Colors.light.icon}
               />
               <Text style={styles.counterText}>{`${description.length}/${DESCRIPTION_MAX} characters`}</Text>
+
+              <Text style={[styles.label, { marginTop: 22 }]}>Categories</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.categoriesContainer}
+                style={styles.categoriesScroll}
+              >
+                {categories.map((item) => {
+                  const isActive = selectedCategories.includes(item.id);
+                  return (
+                    <Pressable
+                      key={item.id}
+                      onPress={() => toggleCategory(item.id)}
+                      style={[
+                        styles.categoryPill,
+                        isActive ? styles.categoryPillActive : styles.categoryPillInactive,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.categoryText,
+                          isActive ? styles.categoryTextActive : styles.categoryTextInactive,
+                        ]}
+                      >
+                        {item.name}
+                      </Text>
+                      {isActive && (
+                        <IconSymbol
+                          name="xmark.circle.fill"
+                          size={16}
+                          color="#F4B400"
+                          style={{ marginLeft: 4 }}
+                        />
+                      )}
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+              <Text style={styles.categoryCounterText}>{`${selectedCategories.length} categories selected (min. 1)`}</Text>
             </View>
           )}
 
@@ -450,7 +518,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerTitle: {
-    color: Colors.light.amber,
+    color: '#000000',
     textAlign: 'left',
     marginLeft: 6,
   },
@@ -535,6 +603,13 @@ const styles = StyleSheet.create({
   counterText: {
     ...Typography.caption,
     marginTop: 8,
+    color: Colors.light.text,
+    opacity: 0.7,
+  },
+
+  categoryCounterText: {
+    ...Typography.caption,
+    marginTop: -5,
     color: Colors.light.text,
     opacity: 0.7,
   },
@@ -760,5 +835,46 @@ const styles = StyleSheet.create({
   },
   nextButtonTextPressed: {
     color: Colors.light.background,
+  },
+  categoriesScroll: {
+    marginTop: 8,
+    marginBottom: 16,
+    height: 40,
+    marginHorizontal: -20,
+  },
+  categoriesContainer: {
+    gap: 10,
+    alignItems: 'center',
+    paddingHorizontal: 20,
+  },
+  categoryPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingTop: 4,
+    paddingBottom: 4,
+    borderRadius: 20,
+    height: 38,
+    justifyContent: 'center',
+  },
+  categoryPillActive: {
+    backgroundColor: '#FFF',
+    borderWidth: 1.5,
+    borderColor: '#F4B400',
+  },
+  categoryPillInactive: {
+    backgroundColor: '#F4B400',
+    borderWidth: 1.5,
+    borderColor: '#F4B400',
+  },
+  categoryText: {
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  categoryTextActive: {
+    color: '#F4B400',
+  },
+  categoryTextInactive: {
+    color: '#FFF',
   },
 });
