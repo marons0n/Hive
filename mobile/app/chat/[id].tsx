@@ -16,6 +16,7 @@ import { ThemedText } from '@/components/themed-text';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Colors } from '@/constants/theme';
 import { useUser } from '../../contexts/UserContext';
+import { OfferCard } from '../../components/OfferCard';
 
 const DEFAULT_API_ORIGIN =
   typeof window !== 'undefined' && (window as any)?.location?.origin
@@ -31,6 +32,8 @@ type MessageInfo = {
   content: string;
   isRead: boolean;
   createdAt: string;
+  type?: string;
+  offerId?: number;
 };
 
 export default function ChatDetailScreen() {
@@ -193,16 +196,25 @@ export default function ChatDetailScreen() {
                       </ThemedText>
                     </View>
                   )}
-                  <View
-                    style={[
-                      isMe ? styles.bubbleRight : styles.bubbleLeft,
-                      isMe ? { backgroundColor: accent } : { borderColor: accent },
-                    ]}
-                  >
-                    <ThemedText style={[styles.bubbleText, { color: ink }]}>
-                      {msg.content}
-                    </ThemedText>
-                  </View>
+                  {msg.type && msg.type !== 'TEXT' ? (
+                    <OfferCard 
+                      offerId={msg.offerId ?? null} 
+                      messageType={msg.type} 
+                      content={msg.content} 
+                      isMe={isMe} 
+                    />
+                  ) : (
+                    <View
+                      style={[
+                        isMe ? styles.bubbleRight : styles.bubbleLeft,
+                        isMe ? { backgroundColor: accent } : { borderColor: accent },
+                      ]}
+                    >
+                      <ThemedText style={[styles.bubbleText, { color: ink }]}>
+                        {msg.content}
+                      </ThemedText>
+                    </View>
+                  )}
                 </View>
               );
             })}
