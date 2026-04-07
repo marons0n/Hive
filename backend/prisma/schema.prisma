@@ -42,8 +42,6 @@ model User {
 
   messagesSent     Message[] @relation("MessagesSent")
   messagesReceived Message[] @relation("MessagesReceived")
-  offersMade       Offer[]   @relation("OffersMade")
-  offersReceived   Offer[]   @relation("OffersReceived")
 
   @@map("users")
 }
@@ -88,27 +86,8 @@ enum ListingType {
 
 enum ListingStatus {
   ACTIVE
-  PENDING
   SOLD
   INACTIVE
-}
-
-enum OfferStatus {
-  PENDING
-  COUNTERED
-  ACCEPTED
-  REJECTED
-  COMPLETED
-  CANCELLED
-}
-
-enum MessageType {
-  TEXT
-  OFFER_INITIATED
-  OFFER_ACCEPTED
-  OFFER_REJECTED
-  OFFER_COUNTERED
-  SALE_COMPLETED
 }
 
 model Listing {
@@ -132,7 +111,6 @@ model Listing {
   listingCategories ListingCategory[]
   listingImages     ListingImage[]
   messages          Message[]
-  offers            Offer[]
 
   @@map("listings")
 }
@@ -143,8 +121,6 @@ model Message {
   senderId    Int
   recipientId Int
   listingId   Int?
-  offerId     Int?
-  type        MessageType @default(TEXT)
   content     String
   isRead      Boolean  @default(false)
   createdAt   DateTime @default(now())
@@ -153,7 +129,6 @@ model Message {
   sender    User     @relation("MessagesSent", fields: [senderId], references: [id])
   recipient User     @relation("MessagesReceived", fields: [recipientId], references: [id])
   listing   Listing? @relation(fields: [listingId], references: [id])
-  offer     Offer?   @relation(fields: [offerId], references: [id])
 
   @@index([conversationId, createdAt])
   @@index([conversationId, recipientId, isRead])
@@ -271,23 +246,4 @@ model Session {
 
   @@index([expire], map: "IDX_session_expire")
   @@map("session")
-}
-
-model Offer {
-  id               Int         @id @default(autoincrement())
-  listingId        Int
-  buyerId          Int
-  sellerId         Int
-  offeredPrice     Float?
-  offeredListingId Int?
-  status           OfferStatus
-  createdAt        DateTime    @default(now())
-  updatedAt        DateTime    @updatedAt
-
-  listing       Listing   @relation(fields: [listingId], references: [id])
-  buyer         User      @relation("OffersMade", fields: [buyerId], references: [id])
-  seller        User      @relation("OffersReceived", fields: [sellerId], references: [id])
-  messages      Message[]
-
-  @@map("offers")
 }

@@ -25,7 +25,10 @@ describe('Listing routes', () => {
                 graduationYear: 2027,
                 phoneNumber: '+1234567890',
             })
-            .expect(201);
+            .expect(200);
+
+        const pending = await prisma.pendingUser.findUnique({ where: { email } });
+        await request(app).post('/api/v1/auth/verify-email').send({ email, verificationCode: pending?.verificationCode }).expect(201);
 
         const loginRes = await request(app)
             .post('/api/v1/auth/login')

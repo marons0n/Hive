@@ -14,7 +14,7 @@ describe('Auth routes', () => {
         await prisma.$disconnect();
     });
 
-    test('POST /api/v1/auth/register -> 201 + userId', async () => {
+    test('POST /api/v1/auth/register -> 200 + creates PendingUser, then Verify -> 201', async () => {
         const email = uniqueEmail();
 
         const res = await request(app)
@@ -29,9 +29,18 @@ describe('Auth routes', () => {
                 phoneNumber: '+1234567890',
             });
 
-        expect(res.status).toBe(201);
-        expect(res.body).toHaveProperty('userId');
-        expect(typeof res.body.userId).toBe('number');
+        expect(res.status).toBe(200);
+        
+        const pending = await prisma.pendingUser.findUnique({ where: { email } });
+        expect(pending).toBeDefined();
+
+        const verifyRes = await request(app)
+            .post('/api/v1/auth/verify-email')
+            .send({ email, verificationCode: pending?.verificationCode });
+
+        expect(verifyRes.status).toBe(201);
+        expect(verifyRes.body).toHaveProperty('userId');
+        expect(typeof verifyRes.body.userId).toBe('number');
     });
     //ensures server-side validation is enforced
     test('POST /api/v1/auth/register missing fields -> 400', async () => {
@@ -58,7 +67,10 @@ describe('Auth routes', () => {
                 graduationYear: 2027,
                 phoneNumber: '+1234567890',
             })
-            .expect(201);
+            .expect(200);
+
+        const pending = await prisma.pendingUser.findUnique({ where: { email } });
+        await request(app).post('/api/v1/auth/verify-email').send({ email, verificationCode: pending?.verificationCode }).expect(201);
 
         const res = await request(app)
             .post('/api/v1/auth/login')
@@ -83,7 +95,10 @@ describe('Auth routes', () => {
                 graduationYear: 2027,
                 phoneNumber: '+1234567890',
             })
-            .expect(201);
+            .expect(200);
+
+        const pending = await prisma.pendingUser.findUnique({ where: { email } });
+        await request(app).post('/api/v1/auth/verify-email').send({ email, verificationCode: pending?.verificationCode }).expect(201);
 
         const res = await request(app)
             .post('/api/v1/auth/login')
@@ -108,7 +123,10 @@ describe('Auth routes', () => {
                 graduationYear: 2027,
                 phoneNumber: '+1234567890',
             })
-            .expect(201);
+            .expect(200);
+
+        const pending = await prisma.pendingUser.findUnique({ where: { email } });
+        await request(app).post('/api/v1/auth/verify-email').send({ email, verificationCode: pending?.verificationCode }).expect(201);
 
         const loginRes = await request(app)
             .post('/api/v1/auth/login')

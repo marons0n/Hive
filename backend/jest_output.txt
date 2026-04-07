@@ -1,0 +1,731 @@
+
+> backend@1.0.0 test
+> NODE_ENV=test jest
+
+FAIL src/__tests__/auth.test.ts (5.724 s)
+  ● Console
+
+    console.log
+      register route hit
+
+      at register (src/controllers/authController.ts:11:13)
+
+    console.log
+      {
+        email: 'test_1775585899207_20d1fbe4dc08e@lehigh.edu',
+        password: 'SecurePass123!',
+        firstName: 'Test',
+        lastName: 'User',
+        university: 'Lehigh',
+        graduationYear: 2027,
+        phoneNumber: '+1234567890'
+      }
+
+      at register (src/controllers/authController.ts:12:13)
+
+    console.log
+      [REGISTER] Upserting PendingUser for test_1775585899207_20d1fbe4dc08e@lehigh.edu with verification code: 839592
+
+      at register (src/controllers/authController.ts:33:17)
+
+    console.log
+      [REGISTER] Dispatching email to test_1775585899207_20d1fbe4dc08e@lehigh.edu
+
+      at register (src/controllers/authController.ts:61:21)
+
+    console.log
+      HIT!
+
+      at sendVerificationEmail (src/utils/mailer.ts:25:13)
+
+    console.log
+      Verification email sent to test_1775585899207_20d1fbe4dc08e@lehigh.edu
+
+      at sendVerificationEmail (src/utils/mailer.ts:81:17)
+
+    console.log
+      [REGISTER] Verification email successfully sent to test_1775585899207_20d1fbe4dc08e@lehigh.edu
+
+      at register (src/controllers/authController.ts:63:21)
+
+    console.log
+      register route hit
+
+      at register (src/controllers/authController.ts:11:13)
+
+    console.log
+      {
+        email: 'test_1775585900479_b3468058d89fa@lehigh.edu',
+        password: 'SecurePass123!'
+      }
+
+      at register (src/controllers/authController.ts:12:13)
+
+    console.log
+      register route hit
+
+      at register (src/controllers/authController.ts:11:13)
+
+    console.log
+      {
+        email: 'test_1775585900487_164c25d0ffb38@lehigh.edu',
+        password: 'SecurePass123!',
+        firstName: 'Test',
+        lastName: 'User',
+        university: 'Lehigh',
+        graduationYear: 2027,
+        phoneNumber: '+1234567890'
+      }
+
+      at register (src/controllers/authController.ts:12:13)
+
+    console.log
+      [REGISTER] Upserting PendingUser for test_1775585900487_164c25d0ffb38@lehigh.edu with verification code: 484633
+
+      at register (src/controllers/authController.ts:33:17)
+
+    console.log
+      [REGISTER] Dispatching email to test_1775585900487_164c25d0ffb38@lehigh.edu
+
+      at register (src/controllers/authController.ts:61:21)
+
+    console.log
+      HIT!
+
+      at sendVerificationEmail (src/utils/mailer.ts:25:13)
+
+    console.log
+      Verification email sent to test_1775585900487_164c25d0ffb38@lehigh.edu
+
+      at sendVerificationEmail (src/utils/mailer.ts:81:17)
+
+    console.log
+      [REGISTER] Verification email successfully sent to test_1775585900487_164c25d0ffb38@lehigh.edu
+
+      at register (src/controllers/authController.ts:63:21)
+
+    console.log
+      register route hit
+
+      at register (src/controllers/authController.ts:11:13)
+
+    console.log
+      {
+        email: 'test_1775585902135_6fd50ecd5e5b8@lehigh.edu',
+        password: 'SecurePass123!',
+        firstName: 'Test',
+        lastName: 'User',
+        university: 'Lehigh',
+        graduationYear: 2027,
+        phoneNumber: '+1234567890'
+      }
+
+      at register (src/controllers/authController.ts:12:13)
+
+    console.log
+      [REGISTER] Upserting PendingUser for test_1775585902135_6fd50ecd5e5b8@lehigh.edu with verification code: 165361
+
+      at register (src/controllers/authController.ts:33:17)
+
+    console.log
+      [REGISTER] Dispatching email to test_1775585902135_6fd50ecd5e5b8@lehigh.edu
+
+      at register (src/controllers/authController.ts:61:21)
+
+    console.log
+      HIT!
+
+      at sendVerificationEmail (src/utils/mailer.ts:25:13)
+
+    console.log
+      Verification email sent to test_1775585902135_6fd50ecd5e5b8@lehigh.edu
+
+      at sendVerificationEmail (src/utils/mailer.ts:81:17)
+
+    console.log
+      [REGISTER] Verification email successfully sent to test_1775585902135_6fd50ecd5e5b8@lehigh.edu
+
+      at register (src/controllers/authController.ts:63:21)
+
+    console.log
+      register route hit
+
+      at register (src/controllers/authController.ts:11:13)
+
+    console.log
+      {
+        email: 'test_1775585903232_bc59dadaa14e4@lehigh.edu',
+        password: 'SecurePass123!',
+        firstName: 'Test',
+        lastName: 'User',
+        university: 'Lehigh',
+        graduationYear: 2027,
+        phoneNumber: '+1234567890'
+      }
+
+      at register (src/controllers/authController.ts:12:13)
+
+    console.log
+      [REGISTER] Upserting PendingUser for test_1775585903232_bc59dadaa14e4@lehigh.edu with verification code: 654853
+
+      at register (src/controllers/authController.ts:33:17)
+
+    console.log
+      [REGISTER] Dispatching email to test_1775585903232_bc59dadaa14e4@lehigh.edu
+
+      at register (src/controllers/authController.ts:61:21)
+
+    console.log
+      HIT!
+
+      at sendVerificationEmail (src/utils/mailer.ts:25:13)
+
+    console.log
+      Verification email sent to test_1775585903232_bc59dadaa14e4@lehigh.edu
+
+      at sendVerificationEmail (src/utils/mailer.ts:81:17)
+
+    console.log
+      [REGISTER] Verification email successfully sent to test_1775585903232_bc59dadaa14e4@lehigh.edu
+
+      at register (src/controllers/authController.ts:63:21)
+
+  ● Auth routes › POST /api/v1/auth/register -> 201 + userId
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 201
+    Received: 200
+
+      30 |             });
+      31 |
+    > 32 |         expect(res.status).toBe(201);
+         |                            ^
+      33 |         expect(res.body).toHaveProperty('userId');
+      34 |         expect(typeof res.body.userId).toBe('number');
+      35 |     });
+
+      at Object.<anonymous> (src/__tests__/auth.test.ts:32:28)
+
+  ● Auth routes › POST /api/v1/auth/login -> 200 + Set-Cookie session
+
+    expected 201 "Created", got 200 "OK"
+
+      59 |                 phoneNumber: '+1234567890',
+      60 |             })
+    > 61 |             .expect(201);
+         |              ^
+      62 |
+      63 |         const res = await request(app)
+      64 |             .post('/api/v1/auth/login')
+
+      at Object.<anonymous> (src/__tests__/auth.test.ts:61:14)
+      ----
+      at Test._assertStatus (node_modules/supertest/lib/test.js:309:14)
+      at node_modules/supertest/lib/test.js:365:13
+      at Test._assertFunction (node_modules/supertest/lib/test.js:342:13)
+      at Test.assert (node_modules/supertest/lib/test.js:195:23)
+      at localAssert (node_modules/supertest/lib/test.js:138:14)
+      at Server.<anonymous> (node_modules/supertest/lib/test.js:152:11)
+
+  ● Auth routes › POST /api/v1/auth/login invalid password -> 401
+
+    expected 201 "Created", got 200 "OK"
+
+      84 |                 phoneNumber: '+1234567890',
+      85 |             })
+    > 86 |             .expect(201);
+         |              ^
+      87 |
+      88 |         const res = await request(app)
+      89 |             .post('/api/v1/auth/login')
+
+      at Object.<anonymous> (src/__tests__/auth.test.ts:86:14)
+      ----
+      at Test._assertStatus (node_modules/supertest/lib/test.js:309:14)
+      at node_modules/supertest/lib/test.js:365:13
+      at Test._assertFunction (node_modules/supertest/lib/test.js:342:13)
+      at Test.assert (node_modules/supertest/lib/test.js:195:23)
+      at localAssert (node_modules/supertest/lib/test.js:138:14)
+      at Server.<anonymous> (node_modules/supertest/lib/test.js:152:11)
+
+  ● Auth routes › POST /api/v1/auth/logout -> 204
+
+    expected 201 "Created", got 200 "OK"
+
+      109 |                 phoneNumber: '+1234567890',
+      110 |             })
+    > 111 |             .expect(201);
+          |              ^
+      112 |
+      113 |         const loginRes = await request(app)
+      114 |             .post('/api/v1/auth/login')
+
+      at Object.<anonymous> (src/__tests__/auth.test.ts:111:14)
+      ----
+      at Test._assertStatus (node_modules/supertest/lib/test.js:309:14)
+      at node_modules/supertest/lib/test.js:365:13
+      at Test._assertFunction (node_modules/supertest/lib/test.js:342:13)
+      at Test.assert (node_modules/supertest/lib/test.js:195:23)
+      at localAssert (node_modules/supertest/lib/test.js:138:14)
+      at Server.<anonymous> (node_modules/supertest/lib/test.js:152:11)
+
+FAIL src/__tests__/users.me.test.ts
+  ● Console
+
+    console.log
+      register route hit
+
+      at register (src/controllers/authController.ts:11:13)
+
+    console.log
+      {
+        email: 'test_1775585904490_6367feaae0155@lehigh.edu',
+        password: 'SecurePass123!',
+        firstName: 'Test',
+        lastName: 'User',
+        university: 'Lehigh',
+        graduationYear: 2027,
+        phoneNumber: '+1234567890'
+      }
+
+      at register (src/controllers/authController.ts:12:13)
+
+    console.log
+      [REGISTER] Upserting PendingUser for test_1775585904490_6367feaae0155@lehigh.edu with verification code: 933671
+
+      at register (src/controllers/authController.ts:33:17)
+
+    console.log
+      [REGISTER] Dispatching email to test_1775585904490_6367feaae0155@lehigh.edu
+
+      at register (src/controllers/authController.ts:61:21)
+
+    console.log
+      HIT!
+
+      at sendVerificationEmail (src/utils/mailer.ts:25:13)
+
+    console.log
+      Verification email sent to test_1775585904490_6367feaae0155@lehigh.edu
+
+      at sendVerificationEmail (src/utils/mailer.ts:81:17)
+
+    console.log
+      [REGISTER] Verification email successfully sent to test_1775585904490_6367feaae0155@lehigh.edu
+
+      at register (src/controllers/authController.ts:63:21)
+
+    console.log
+      register route hit
+
+      at register (src/controllers/authController.ts:11:13)
+
+    console.log
+      {
+        email: 'test_1775585906579_e3a11eedb0399@lehigh.edu',
+        password: 'SecurePass123!',
+        firstName: 'Test',
+        lastName: 'User',
+        university: 'Lehigh',
+        graduationYear: 2027,
+        phoneNumber: '+1234567890'
+      }
+
+      at register (src/controllers/authController.ts:12:13)
+
+    console.log
+      [REGISTER] Upserting PendingUser for test_1775585906579_e3a11eedb0399@lehigh.edu with verification code: 458635
+
+      at register (src/controllers/authController.ts:33:17)
+
+    console.log
+      [REGISTER] Dispatching email to test_1775585906579_e3a11eedb0399@lehigh.edu
+
+      at register (src/controllers/authController.ts:61:21)
+
+    console.log
+      HIT!
+
+      at sendVerificationEmail (src/utils/mailer.ts:25:13)
+
+    console.log
+      Verification email sent to test_1775585906579_e3a11eedb0399@lehigh.edu
+
+      at sendVerificationEmail (src/utils/mailer.ts:81:17)
+
+    console.log
+      [REGISTER] Verification email successfully sent to test_1775585906579_e3a11eedb0399@lehigh.edu
+
+      at register (src/controllers/authController.ts:63:21)
+
+    console.log
+      register route hit
+
+      at register (src/controllers/authController.ts:11:13)
+
+    console.log
+      {
+        email: 'test_1775585907740_db38211e4ec71@lehigh.edu',
+        password: 'SecurePass123!',
+        firstName: 'Test',
+        lastName: 'User',
+        university: 'Lehigh',
+        graduationYear: 2027,
+        phoneNumber: '+1234567890'
+      }
+
+      at register (src/controllers/authController.ts:12:13)
+
+    console.log
+      [REGISTER] Upserting PendingUser for test_1775585907740_db38211e4ec71@lehigh.edu with verification code: 726486
+
+      at register (src/controllers/authController.ts:33:17)
+
+    console.log
+      [REGISTER] Dispatching email to test_1775585907740_db38211e4ec71@lehigh.edu
+
+      at register (src/controllers/authController.ts:61:21)
+
+    console.log
+      HIT!
+
+      at sendVerificationEmail (src/utils/mailer.ts:25:13)
+
+    console.log
+      Verification email sent to test_1775585907740_db38211e4ec71@lehigh.edu
+
+      at sendVerificationEmail (src/utils/mailer.ts:81:17)
+
+    console.log
+      [REGISTER] Verification email successfully sent to test_1775585907740_db38211e4ec71@lehigh.edu
+
+      at register (src/controllers/authController.ts:63:21)
+
+  ● /users/me routes › GET /api/v1/users/me -> 200 + current user
+
+    expected 201 "Created", got 200 "OK"
+
+      20 |             phoneNumber: '+1234567890',
+      21 |         })
+    > 22 |         .expect(201);
+         |          ^
+      23 |
+      24 |     const loginRes = await agent
+      25 |         .post('/api/v1/auth/login')
+
+      at registerAndLogin (src/__tests__/users.me.test.ts:22:10)
+      at Object.<anonymous> (src/__tests__/users.me.test.ts:61:33)
+      ----
+      at Test._assertStatus (node_modules/supertest/lib/test.js:309:14)
+      at node_modules/supertest/lib/test.js:365:13
+      at Test._assertFunction (node_modules/supertest/lib/test.js:342:13)
+      at Test.assert (node_modules/supertest/lib/test.js:195:23)
+      at localAssert (node_modules/supertest/lib/test.js:138:14)
+      at Server.<anonymous> (node_modules/supertest/lib/test.js:152:11)
+
+  ● /users/me routes › PUT /api/v1/users/me -> 200 + updates current user
+
+    expected 201 "Created", got 200 "OK"
+
+      20 |             phoneNumber: '+1234567890',
+      21 |         })
+    > 22 |         .expect(201);
+         |          ^
+      23 |
+      24 |     const loginRes = await agent
+      25 |         .post('/api/v1/auth/login')
+
+      at registerAndLogin (src/__tests__/users.me.test.ts:22:10)
+      at Object.<anonymous> (src/__tests__/users.me.test.ts:80:15)
+      ----
+      at Test._assertStatus (node_modules/supertest/lib/test.js:309:14)
+      at node_modules/supertest/lib/test.js:365:13
+      at Test._assertFunction (node_modules/supertest/lib/test.js:342:13)
+      at Test.assert (node_modules/supertest/lib/test.js:195:23)
+      at localAssert (node_modules/supertest/lib/test.js:138:14)
+      at Server.<anonymous> (node_modules/supertest/lib/test.js:152:11)
+
+  ● /users/me routes › DELETE /api/v1/users/me -> 204 + deletes user and clears session
+
+    expected 201 "Created", got 200 "OK"
+
+      20 |             phoneNumber: '+1234567890',
+      21 |         })
+    > 22 |         .expect(201);
+         |          ^
+      23 |
+      24 |     const loginRes = await agent
+      25 |         .post('/api/v1/auth/login')
+
+      at registerAndLogin (src/__tests__/users.me.test.ts:22:10)
+      at Object.<anonymous> (src/__tests__/users.me.test.ts:103:34)
+      ----
+      at Test._assertStatus (node_modules/supertest/lib/test.js:309:14)
+      at node_modules/supertest/lib/test.js:365:13
+      at Test._assertFunction (node_modules/supertest/lib/test.js:342:13)
+      at Test.assert (node_modules/supertest/lib/test.js:195:23)
+      at localAssert (node_modules/supertest/lib/test.js:138:14)
+      at Server.<anonymous> (node_modules/supertest/lib/test.js:152:11)
+
+FAIL src/__tests__/messages.test.ts
+  ● Console
+
+    console.log
+      register route hit
+
+      at register (src/controllers/authController.ts:11:13)
+
+    console.log
+      {
+        email: 'msg_1775585908952_95dd9ce817ef@lehigh.edu',
+        password: 'SecurePass123!',
+        firstName: 'Alice',
+        lastName: 'Sender',
+        university: 'Lehigh',
+        graduationYear: 2027,
+        phoneNumber: '+1111111111'
+      }
+
+      at register (src/controllers/authController.ts:12:13)
+
+    console.log
+      [REGISTER] Upserting PendingUser for msg_1775585908952_95dd9ce817ef@lehigh.edu with verification code: 208443
+
+      at register (src/controllers/authController.ts:33:17)
+
+    console.log
+      [REGISTER] Dispatching email to msg_1775585908952_95dd9ce817ef@lehigh.edu
+
+      at register (src/controllers/authController.ts:61:21)
+
+    console.log
+      HIT!
+
+      at sendVerificationEmail (src/utils/mailer.ts:25:13)
+
+    console.log
+      Verification email sent to msg_1775585908952_95dd9ce817ef@lehigh.edu
+
+      at sendVerificationEmail (src/utils/mailer.ts:81:17)
+
+    console.log
+      [REGISTER] Verification email successfully sent to msg_1775585908952_95dd9ce817ef@lehigh.edu
+
+      at register (src/controllers/authController.ts:63:21)
+
+    console.log
+      register route hit
+
+      at register (src/controllers/authController.ts:11:13)
+
+    console.log
+      {
+        email: 'msg_1775585908952_c263c109524d@lehigh.edu',
+        password: 'SecurePass123!',
+        firstName: 'Bob',
+        lastName: 'Receiver',
+        university: 'Lehigh',
+        graduationYear: 2027,
+        phoneNumber: '+1222222222'
+      }
+
+      at register (src/controllers/authController.ts:12:13)
+
+    console.log
+      [REGISTER] Upserting PendingUser for msg_1775585908952_c263c109524d@lehigh.edu with verification code: 645535
+
+      at register (src/controllers/authController.ts:33:17)
+
+    console.log
+      [REGISTER] Dispatching email to msg_1775585908952_c263c109524d@lehigh.edu
+
+      at register (src/controllers/authController.ts:61:21)
+
+    console.log
+      HIT!
+
+      at sendVerificationEmail (src/utils/mailer.ts:25:13)
+
+    console.log
+      Verification email sent to msg_1775585908952_c263c109524d@lehigh.edu
+
+      at sendVerificationEmail (src/utils/mailer.ts:81:17)
+
+    console.log
+      [REGISTER] Verification email successfully sent to msg_1775585908952_c263c109524d@lehigh.edu
+
+      at register (src/controllers/authController.ts:63:21)
+
+  ● Messages routes (POC) › POST /api/v1/messages requires auth -> 401
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 401
+    Received: 404
+
+      15 |             .send({ recipientId: 123, content: 'hello' });
+      16 |
+    > 17 |         expect(res.status).toBe(401);
+         |                            ^
+      18 |     });
+      19 |
+      20 |     test('Send a message and fetch thread -> 201 then 200', async () => {
+
+      at Object.<anonymous> (src/__tests__/messages.test.ts:17:28)
+
+  ● Messages routes (POC) › Send a message and fetch thread -> 201 then 200
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 201
+    Received: 200
+
+      43 |         });
+      44 |
+    > 45 |         expect(regB.status).toBe(201);
+         |                             ^
+      46 |         const recipientId = regB.body.userId;
+      47 |         expect(typeof recipientId).toBe('number');
+      48 |
+
+      at Object.<anonymous> (src/__tests__/messages.test.ts:45:29)
+
+FAIL src/__tests__/conversations.test.ts
+  ● Console
+
+    console.log
+      register route hit
+
+      at register (src/controllers/authController.ts:11:13)
+
+    console.log
+      {
+        email: 'conv_1775585911834_ddab45c6e0042@lehigh.edu',
+        password: 'SecurePass123!',
+        firstName: 'Alice',
+        lastName: 'Sender',
+        university: 'Lehigh',
+        graduationYear: 2027,
+        phoneNumber: '+1111111111'
+      }
+
+      at register (src/controllers/authController.ts:12:13)
+
+    console.log
+      [REGISTER] Upserting PendingUser for conv_1775585911834_ddab45c6e0042@lehigh.edu with verification code: 500337
+
+      at register (src/controllers/authController.ts:33:17)
+
+    console.log
+      [REGISTER] Dispatching email to conv_1775585911834_ddab45c6e0042@lehigh.edu
+
+      at register (src/controllers/authController.ts:61:21)
+
+    console.log
+      HIT!
+
+      at sendVerificationEmail (src/utils/mailer.ts:25:13)
+
+    console.log
+      Verification email sent to conv_1775585911834_ddab45c6e0042@lehigh.edu
+
+      at sendVerificationEmail (src/utils/mailer.ts:81:17)
+
+    console.log
+      [REGISTER] Verification email successfully sent to conv_1775585911834_ddab45c6e0042@lehigh.edu
+
+      at register (src/controllers/authController.ts:63:21)
+
+  ● Conversations + unread counts › Create conversation, send message, unread-count + mark-read flow
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 201
+    Received: 200
+
+      24 |       phoneNumber: '+1111111111',
+      25 |     });
+    > 26 |     expect(regA.status).toBe(201);
+         |                         ^
+      27 |
+      28 |     const regB = await request(app).post('/api/v1/auth/register').send({
+      29 |       email: emailB,
+
+      at Object.<anonymous> (src/__tests__/conversations.test.ts:26:25)
+
+FAIL src/__tests__/listing.test.ts
+  ● Console
+
+    console.log
+      register route hit
+
+      at register (src/controllers/authController.ts:11:13)
+
+    console.log
+      {
+        email: 'test_1775585913629_7e91f3f597ff2@lehigh.edu',
+        password: 'SecurePass123!',
+        firstName: 'Test',
+        lastName: 'User',
+        university: 'Lehigh',
+        graduationYear: 2027,
+        phoneNumber: '+1234567890'
+      }
+
+      at register (src/controllers/authController.ts:12:13)
+
+    console.log
+      [REGISTER] Upserting PendingUser for test_1775585913629_7e91f3f597ff2@lehigh.edu with verification code: 805099
+
+      at register (src/controllers/authController.ts:33:17)
+
+    console.log
+      [REGISTER] Dispatching email to test_1775585913629_7e91f3f597ff2@lehigh.edu
+
+      at register (src/controllers/authController.ts:61:21)
+
+    console.log
+      HIT!
+
+      at sendVerificationEmail (src/utils/mailer.ts:25:13)
+
+    console.log
+      Verification email sent to test_1775585913629_7e91f3f597ff2@lehigh.edu
+
+      at sendVerificationEmail (src/utils/mailer.ts:81:17)
+
+    console.log
+      [REGISTER] Verification email successfully sent to test_1775585913629_7e91f3f597ff2@lehigh.edu
+
+      at register (src/controllers/authController.ts:63:21)
+
+  ● Listing routes › POST /api/v1/listings -> 201 + creates listing
+
+    expected 201 "Created", got 200 "OK"
+
+      26 |                 phoneNumber: '+1234567890',
+      27 |             })
+    > 28 |             .expect(201);
+         |              ^
+      29 |
+      30 |         const loginRes = await request(app)
+      31 |             .post('/api/v1/auth/login')
+
+      at Object.<anonymous> (src/__tests__/listing.test.ts:28:14)
+      ----
+      at Test._assertStatus (node_modules/supertest/lib/test.js:309:14)
+      at node_modules/supertest/lib/test.js:365:13
+      at Test._assertFunction (node_modules/supertest/lib/test.js:342:13)
+      at Test.assert (node_modules/supertest/lib/test.js:195:23)
+      at localAssert (node_modules/supertest/lib/test.js:138:14)
+      at Server.<anonymous> (node_modules/supertest/lib/test.js:152:11)
+
+PASS src/__tests__/users.public.test.ts
+
+Test Suites: 5 failed, 1 passed, 6 total
+Tests:       11 failed, 12 passed, 23 total
+Snapshots:   0 total
+Time:        16.427 s, estimated 17 s
+Ran all test suites.
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

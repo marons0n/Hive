@@ -23,6 +23,10 @@ const transporter = nodemailer.createTransport({
 export const sendVerificationEmail = async (to: string, code: string) => {
     checkRateLimit(to);
     console.log("HIT!")
+    if (process.env.NODE_ENV === 'test') {
+        console.log(`[TEST MODE] Mock email sent to ${to} with code ${code}`);
+        return;
+    }
     try {
         await transporter.sendMail({
             from: `"Hive" <${process.env.EMAIL_USER}>`,
@@ -88,6 +92,10 @@ export const sendVerificationEmail = async (to: string, code: string) => {
 export const sendPasswordResetEmail = async (to: string, code: string) => {
     checkRateLimit(to);
     console.log("HIT Password Reset Email!")
+    if (process.env.NODE_ENV === 'test') {
+        console.log(`[TEST MODE] Mock password reset email sent to ${to} with code ${code}`);
+        return;
+    }
     try {
         await transporter.sendMail({
             from: `"Hive" <${process.env.EMAIL_USER}>`,

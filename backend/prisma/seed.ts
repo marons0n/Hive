@@ -13,6 +13,7 @@ async function main() {
   await prisma.review.deleteMany();
   await prisma.message.deleteMany();
   await prisma.conversation.deleteMany();
+  await prisma.offer.deleteMany();
   await prisma.recentViewed.deleteMany();
   await prisma.recentSearch.deleteMany();
   await prisma.listingImage.deleteMany();

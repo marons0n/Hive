@@ -14,7 +14,7 @@ describe('Conversations + unread counts', () => {
     const emailB = uniqueEmail();
     const password = 'SecurePass123!';
 
-    const regA = await request(app).post('/api/v1/auth/register').send({
+    await request(app).post('/api/v1/auth/register').send({
       email: emailA,
       password,
       firstName: 'Alice',
@@ -22,10 +22,12 @@ describe('Conversations + unread counts', () => {
       university: 'Lehigh',
       graduationYear: 2027,
       phoneNumber: '+1111111111',
-    });
+    }).expect(200);
+    const pendingA = await prisma.pendingUser.findUnique({ where: { email: emailA } });
+    const regA = await request(app).post('/api/v1/auth/verify-email').send({ email: emailA, verificationCode: pendingA?.verificationCode });
     expect(regA.status).toBe(201);
 
-    const regB = await request(app).post('/api/v1/auth/register').send({
+    await request(app).post('/api/v1/auth/register').send({
       email: emailB,
       password,
       firstName: 'Bob',
@@ -33,7 +35,9 @@ describe('Conversations + unread counts', () => {
       university: 'Lehigh',
       graduationYear: 2027,
       phoneNumber: '+1222222222',
-    });
+    }).expect(200);
+    const pendingB = await prisma.pendingUser.findUnique({ where: { email: emailB } });
+    const regB = await request(app).post('/api/v1/auth/verify-email').send({ email: emailB, verificationCode: pendingB?.verificationCode });
     expect(regB.status).toBe(201);
 
     const userBId = regB.body.userId as number;
