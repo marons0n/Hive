@@ -150,26 +150,41 @@ export default function ListingDetailScreen() {
         return `Hi ${otherName}! I'm interested in trading for "${title}". I can offer: ${items}. Are you open to it?`;
     };
 
-    const continueToChatWithDraft = async (kind: 'BUY' | 'TRADE') => {
+    const continueToInteractWithOffer = async (kind: 'BUY' | 'TRADE') => {
         if (!listing?.userId || openingOfferChat) return;
         if (listing.userId === user?.id) return;
 
         try {
             setOpeningOfferChat(true);
-            const res = await fetch(`${API_BASE_URL}/conversations`, {
+            const resConv = await fetch(`${API_BASE_URL}/conversations`, {
                 method: 'POST',
                 credentials: 'include',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ otherUserId: Number(listing.userId) }),
             });
 
-            if (!res.ok) {
-                console.error('Failed to start conversation', await res.text());
+            if (!resConv.ok) {
+                console.error('Failed to start conversation', await resConv.text());
                 return;
             }
 
-            const data = await res.json();
+            const dataConv = await resConv.json();
             const draftText = buildOfferDraft(kind, offerValue);
+
+            const cleanedVal = offerValue.trim().replace(/^\$/, '');
+            const parsedPrice = cleanedVal && !isNaN(Number(cleanedVal)) ? Number(cleanedVal) : undefined;
+            const finalPrice = kind === 'BUY' ? (parsedPrice || Number(String(listing.price).replace(/^\$/, ''))) : undefined;
+
+            await fetch(`${API_BASE_URL}/offers`, {
+                method: 'POST',
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    listingId: Number(listing.id),
+                    offeredPrice: finalPrice,
+                    message: draftText, // The interactive module message copy
+                }),
+            });
 
             setOfferKind(null);
             setOfferValue('');
@@ -179,14 +194,13 @@ export default function ListingDetailScreen() {
                 router.push({
                     pathname: '/chat/[id]',
                     params: {
-                        id: String(data.id),
-                        name: data.otherUser?.name,
-                        draft: draftText,
+                        id: String(dataConv.id),
+                        name: dataConv.otherUser?.name,
                     },
                 } as any);
             }, 100);
         } catch (error) {
-            console.error('Error starting conversation:', error);
+            console.error('Error starting conversation/offer:', error);
         } finally {
             setOpeningOfferChat(false);
         }
@@ -563,7 +577,7 @@ export default function ListingDetailScreen() {
                             <TouchableOpacity
                                 style={[styles.buyButton, { backgroundColor: palette.amber, borderColor: palette.amber, opacity: openingOfferChat ? 0.7 : 1 }]}
                                 activeOpacity={0.85}
-                                onPress={() => continueToChatWithDraft(offerKind)}
+                                onPress={() => continueToInteractWithOffer(offerKind)}
                                 disabled={openingOfferChat}
                             >
                                 {openingOfferChat ? (
