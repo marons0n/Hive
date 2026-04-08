@@ -175,7 +175,7 @@ export default function ListingDetailScreen() {
             const parsedPrice = cleanedVal && !isNaN(Number(cleanedVal)) ? Number(cleanedVal) : undefined;
             const finalPrice = kind === 'BUY' ? (parsedPrice || Number(String(listing.price).replace(/^\$/, ''))) : undefined;
 
-            await fetch(`${API_BASE_URL}/offers`, {
+            const offerRes = await fetch(`${API_BASE_URL}/offers`, {
                 method: 'POST',
                 credentials: 'include',
                 headers: { 'Content-Type': 'application/json' },
@@ -185,6 +185,13 @@ export default function ListingDetailScreen() {
                     message: draftText, // The interactive module message copy
                 }),
             });
+
+            if (!offerRes.ok) {
+                const errData = await offerRes.json().catch(() => ({}));
+                console.error('Failed to create offer', errData);
+                alert(errData.error || 'Failed to create offer');
+                return;
+            }
 
             setOfferKind(null);
             setOfferValue('');

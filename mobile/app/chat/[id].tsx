@@ -62,8 +62,18 @@ export default function ChatDetailScreen() {
 
   useEffect(() => {
     if (!conversationId) return;
+    
+    // Initial fetch
     fetchMessages();
     markAsRead();
+
+    // 3-second polling interval
+    const intervalId = setInterval(() => {
+      fetchMessages();
+      markAsRead();
+    }, 3000);
+
+    return () => clearInterval(intervalId);
   }, [conversationId]);
 
   useEffect(() => {

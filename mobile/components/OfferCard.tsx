@@ -251,12 +251,11 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   buttonRow: {
-    flexDirection: 'row',
+    flexDirection: 'column',
     gap: 8,
     marginTop: 8,
   },
   actButton: {
-    flex: 1,
     paddingVertical: 10,
     borderRadius: 99,
     alignItems: 'center',
