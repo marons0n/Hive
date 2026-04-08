@@ -212,6 +212,8 @@ export const getConversationMessages = async (req: Request, res: Response) => {
         content: m.content,
         isRead: m.isRead,
         createdAt: m.createdAt,
+        type: m.type,
+        offerId: m.offerId,
       })),
       totalElements,
     });
@@ -267,6 +269,8 @@ export const sendConversationMessage = async (req: Request, res: Response) => {
       content: created.content,
       isRead: created.isRead,
       createdAt: created.createdAt,
+      type: created.type,
+      offerId: created.offerId,
     });
   } catch (error) {
     console.error('Error sending conversation message:', error);
