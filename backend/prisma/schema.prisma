@@ -43,6 +43,9 @@ model User {
   messagesSent     Message[] @relation("MessagesSent")
   messagesReceived Message[] @relation("MessagesReceived")
 
+  buyerOffers  Offer[] @relation("BuyerOffers")
+  sellerOffers Offer[] @relation("SellerOffers")
+
   @@map("users")
 }
 
@@ -105,12 +108,14 @@ model Listing {
   soldAt      DateTime?
 
   user              User              @relation(fields: [userId], references: [id])
-  reviews           Review[]
-  favorites         Favorite[]
-  recentViewed      RecentViewed[]
-  listingCategories ListingCategory[]
-  listingImages     ListingImage[]
-  messages          Message[]
+  reviews                Review[]
+  favorites              Favorite[]
+  recentViewed           RecentViewed[]
+  listingCategories      ListingCategory[]
+  listingTradeCategories ListingTradeCategory[]
+  listingImages          ListingImage[]
+  messages               Message[]
+  offers                 Offer[]
 
   @@map("listings")
 }
@@ -122,6 +127,8 @@ model Message {
   recipientId Int
   listingId   Int?
   content     String
+  type        String   @default("TEXT")
+  offerId     Int?
   isRead      Boolean  @default(false)
   createdAt   DateTime @default(now())
 
@@ -129,6 +136,7 @@ model Message {
   sender    User     @relation("MessagesSent", fields: [senderId], references: [id])
   recipient User     @relation("MessagesReceived", fields: [recipientId], references: [id])
   listing   Listing? @relation(fields: [listingId], references: [id])
+  offer     Offer?   @relation(fields: [offerId], references: [id])
 
   @@index([conversationId, createdAt])
   @@index([conversationId, recipientId, isRead])
@@ -197,7 +205,8 @@ model Category {
   name        String
   description String?
 
-  listingCategories ListingCategory[]
+  listingCategories      ListingCategory[]
+  listingTradeCategories ListingTradeCategory[]
 
   @@map("categories")
 }
@@ -212,6 +221,17 @@ model ListingCategory {
 
   @@id([listingId, categoryId])
   @@map("listing_categories")
+}
+
+model ListingTradeCategory {
+  listingId  Int
+  categoryId Int
+
+  listing  Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([listingId, categoryId])
+  @@map("listing_trade_categories")
 }
 
 model ListingImage {
@@ -246,4 +266,31 @@ model Session {
 
   @@index([expire], map: "IDX_session_expire")
   @@map("session")
+}
+
+enum OfferStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  CANCELLED
+  COUNTERED
+  COMPLETED
+}
+
+model Offer {
+  id           Int         @id @default(autoincrement())
+  listingId    Int
+  buyerId      Int
+  sellerId     Int
+  offeredPrice Float?
+  status       OfferStatus @default(PENDING)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  listing  Listing   @relation(fields: [listingId], references: [id])
+  buyer    User      @relation("BuyerOffers", fields: [buyerId], references: [id])
+  seller   User      @relation("SellerOffers", fields: [sellerId], references: [id])
+  messages Message[]
+
+  @@map("offers")
 }

@@ -458,8 +458,10 @@ Cookie: JSESSIONID=<session_id>
 
 **Response** (200): Updated listing object
 
-### 3.6 Change Listing Status ***TODO!!!***
+### 3.6 Change Listing Status **(COMPLETE)**
 **PATCH** `/listings/{listingId}/status`
+
+**Auth**: Required (must be the listing owner)
 
 **Request Body**:
 ```json
@@ -482,7 +484,7 @@ Cookie: JSESSIONID=<session_id>
 
 **Auth**: Required (must be the listing owner)
 
-**Behavior**: Soft-delete (sets listing `status` to `INACTIVE`) so it disappears from the default feed.
+**Behavior**: Hard-deletes the listing and all associated records from the database.
 
 **Response** (204): No content
 

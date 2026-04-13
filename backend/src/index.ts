@@ -21,8 +21,7 @@ const PORT = process.env.PORT || 8080;
 
 const webBuildDir = path.join(process.cwd(), 'web');
 const webIndexPath = path.join(webBuildDir, 'index.html');
-
-app.use('/uploads', express.static(path.join(__dirname, '../../uploads')));
+app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 // PostgreSQL Connection Pool for Session Store
 const pgPool = new pg.Pool({

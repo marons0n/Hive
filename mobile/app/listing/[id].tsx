@@ -125,10 +125,6 @@ export default function ListingDetailScreen() {
     const timeText = formatRelativeTime(listing?.createdAt);
 
     const showTrade = Boolean(listing?.isTradeable);
-    const tradeInterestText =
-        typeof listing?.tradeInterest === 'string' && listing.tradeInterest.trim().length > 0
-            ? listing.tradeInterest.trim()
-            : '';
 
     const openOfferPanel = (kind: 'BUY' | 'TRADE') => {
         setOfferKind(kind);
@@ -450,32 +446,13 @@ export default function ListingDetailScreen() {
                         </View>
                     </View>
 
-                    {/* Carousel arrows + counter */}
+                    {/* Carousel counter */}
                     {imageUrls.length > 1 ? (
-                        <>
-                            <TouchableOpacity
-                                onPress={() => scrollToImageIndex(activeImageIndex - 1)}
-                                activeOpacity={0.85}
-                                style={[styles.carouselArrowLeft, { backgroundColor: palette.surface }]}
-                                accessibilityLabel="Previous image"
-                            >
-                                <IconSymbol name="chevron.left" size={22} color={palette.text} />
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                                onPress={() => scrollToImageIndex(activeImageIndex + 1)}
-                                activeOpacity={0.85}
-                                style={[styles.carouselArrowRight, { backgroundColor: palette.surface }]}
-                                accessibilityLabel="Next image"
-                            >
-                                <IconSymbol name="chevron.right" size={22} color={palette.text} />
-                            </TouchableOpacity>
-
-                            <View style={[styles.carouselCounter, { backgroundColor: palette.icon }]}>
-                                <ThemedText style={[styles.carouselCounterText, { color: palette.surface }]}>
-                                    {`${activeImageIndex + 1}/${imageUrls.length}`}
-                                </ThemedText>
-                            </View>
-                        </>
+                        <View style={[styles.carouselCounter, { backgroundColor: palette.icon }]}>
+                            <ThemedText style={[styles.carouselCounterText, { color: palette.surface }]}>
+                                {`${activeImageIndex + 1}/${imageUrls.length}`}
+                            </ThemedText>
+                        </View>
                     ) : null}
                 </View>
 
@@ -589,25 +566,34 @@ export default function ListingDetailScreen() {
                 {showTrade ? (
                     <>
                         <ThemedText style={[styles.sectionTitle, { color: palette.text }]}>Interested in Trading For</ThemedText>
-                        <View
-                            style={[
-                                styles.tradeInterestBox,
-                                {
-                                    borderColor: palette.amber,
-                                    backgroundColor: withOpacity(palette.amber, 0.08),
-                                },
-                            ]}
-                        >
-                            <ThemedText style={[styles.tradeInterestText, { color: palette.text }]}>
-                                {tradeInterestText || 'No trade preferences listed'}
-                            </ThemedText>
-                        </View>
+                        {listing.tradePreferences && listing.tradePreferences.length > 0 ? (
+                            <View style={styles.tradeCategoriesContainer}>
+                                {listing.tradePreferences.map((cat: any) => (
+                                    <View key={cat.id} style={[styles.tradeCategoryPill, { borderColor: palette.amber }]}>
+                                        <ThemedText style={[styles.tradeCategoryText, { color: palette.amber }]}>{cat.name}</ThemedText>
+                                    </View>
+                                ))}
+                            </View>
+                        ) : (
+                            <View
+                                style={[
+                                    styles.tradeInterestBox,
+                                    {
+                                        borderColor: palette.icon,
+                                        backgroundColor: palette.surface,
+                                    },
+                                ]}
+                            >
+                                <ThemedText style={[styles.tradeInterestText, { color: palette.icon }]}>No trade preferences listed</ThemedText>
+                            </View>
+                        )}
                     </>
                 ) : null}
             </ScrollView>
 
             {/* Sticky action bar */}
-            <KeyboardAvoidingView
+            {!isOwner ? (
+                <KeyboardAvoidingView
                 behavior={Platform.OS === 'ios' ? 'padding' : undefined}
                 keyboardVerticalOffset={0}
                 style={[
@@ -684,7 +670,8 @@ export default function ListingDetailScreen() {
                         ) : null}
                     </View>
                 )}
-            </KeyboardAvoidingView>
+                </KeyboardAvoidingView>
+            ) : null}
         </SafeAreaView>
     );
 }
@@ -943,6 +930,24 @@ const styles = StyleSheet.create({
     tradeInterestText: {
         ...Typography.body,
         lineHeight: 24,
+    },
+    tradeCategoriesContainer: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: 8,
+        marginBottom: 24,
+    },
+    tradeCategoryPill: {
+        borderWidth: 1.5,
+        borderRadius: 20,
+        paddingHorizontal: 16,
+        paddingVertical: 8,
+        backgroundColor: '#FFF',
+    },
+    tradeCategoryText: {
+        ...Typography.body,
+        fontSize: 14,
+        fontWeight: '600',
     },
 
     actionBar: {

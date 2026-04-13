@@ -40,7 +40,7 @@ export default function CreateListingWizardScreen() {
   const [forTrade, setForTrade] = useState(false);
 
   const [price, setPrice] = useState('');
-  const [tradeInterest, setTradeInterest] = useState('');
+  const [selectedTradeCategories, setSelectedTradeCategories] = useState<number[]>([]);
 
   const [images, setImages] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -74,18 +74,37 @@ export default function CreateListingWizardScreen() {
     );
   };
 
+  const toggleTradeCategory = (id: number) => {
+    setSelectedTradeCategories((prev) =>
+      prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]
+    );
+  };
+
+  const handlePriceChange = (text: string) => {
+    let newText = text.replace(/[^0-9.]/g, '');
+    const parts = newText.split('.');
+    if (parts.length > 2) {
+      newText = parts[0] + '.' + parts.slice(1).join('');
+    }
+    if (newText.includes('.')) {
+      const [intPart, decPart] = newText.split('.');
+      newText = `${intPart}.${decPart.slice(0, 2)}`;
+    }
+    setPrice(newText);
+  };
+
   const progress = useMemo(() => Math.min(Math.max(step / TOTAL_STEPS, 0), 1), [step]);
 
   const canGoNext = useMemo(() => {
     if (step === 1) return title.trim().length > 0 && description.trim().length > 0;
     if (step === 2) return !!listingType && (forSale || forTrade);
     if (step === 3) {
-      if (!price.trim()) return false;
-      if (!tradeInterest.trim()) return false;
+      if (forSale && !price.trim()) return false;
+      if (forTrade && selectedTradeCategories.length === 0) return false;
       return true;
     }
     return true;
-  }, [step, title, description, listingType, forSale, forTrade, price, tradeInterest]);
+  }, [step, title, description, listingType, forSale, forTrade, price, selectedTradeCategories]);
 
   const nextLabel = useMemo(() => {
     if (step < TOTAL_STEPS) return 'Next →';
@@ -138,6 +157,7 @@ export default function CreateListingWizardScreen() {
           listingType,
           categoryIds: selectedCategories,
           isTradeable: forTrade,
+          tradeCategoryIds: selectedTradeCategories,
         }),
       });
 
@@ -383,32 +403,74 @@ export default function CreateListingWizardScreen() {
             <View style={styles.stepBlock}>
               <Text style={styles.sectionTitle}>Set your terms</Text>
               <Text style={styles.sectionSubtitle}>
-                Set your price and what you’re interested in trading for
+                {forSale && forTrade
+                  ? 'Set your price and what you’re interested in trading for'
+                  : forSale
+                  ? 'Set your price'
+                  : 'Set what you’re interested in trading for'}
               </Text>
 
-              <Text style={styles.label}>Price *</Text>
-              <TextInput
-                style={styles.input}
-                value={price}
-                onChangeText={setPrice}
-                keyboardType="numeric"
-                placeholder=""
-                placeholderTextColor={Colors.light.icon}
-              />
-              <Text style={styles.inputHelper}>Enter the price in USD</Text>
+              {forSale && (
+                <>
+                  <Text style={styles.label}>Price *</Text>
+                  <TextInput
+                    style={[styles.input, styles.priceInput]}
+                    value={price}
+                    onChangeText={handlePriceChange}
+                    keyboardType="decimal-pad"
+                    placeholder="0.00"
+                    placeholderTextColor={Colors.light.icon}
+                  />
+                  <Text style={styles.inputHelper}>Enter the price in USD</Text>
+                </>
+              )}
 
-              <Text style={[styles.label, { marginTop: 22 }]}>Interested in trading for *</Text>
-              <TextInput
-                style={[styles.input, styles.textArea]}
-                value={tradeInterest}
-                onChangeText={setTradeInterest}
-                maxLength={TRADE_MAX}
-                multiline
-                textAlignVertical="top"
-                placeholder=""
-                placeholderTextColor={Colors.light.icon}
-              />
-              <Text style={styles.counterText}>{`${tradeInterest.length}/${TRADE_MAX} characters - List items you’d be interested in trading for`}</Text>
+              {forTrade && (
+                <>
+                  <Text style={[styles.label, forSale ? { marginTop: 22 } : {}]}>
+                    Interested in trading for *
+                  </Text>
+                  <ScrollView
+                    nestedScrollEnabled={true}
+                    showsVerticalScrollIndicator={true}
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.tradeCategoriesContainer}
+                    style={styles.tradeCategoriesScroll}
+                  >
+                    {categories.map((item) => {
+                      const isActive = selectedTradeCategories.includes(item.id);
+                      return (
+                        <Pressable
+                          key={`trade-${item.id}`}
+                          onPress={() => toggleTradeCategory(item.id)}
+                          style={[
+                            styles.categoryPill,
+                            isActive ? styles.categoryPillActive : styles.categoryPillInactive,
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.categoryText,
+                              isActive ? styles.categoryTextActive : styles.categoryTextInactive,
+                            ]}
+                          >
+                            {item.name}
+                          </Text>
+                          {isActive && (
+                            <IconSymbol
+                              name="xmark.circle.fill"
+                              size={16}
+                              color="#F4B400"
+                              style={{ marginLeft: 4 }}
+                            />
+                          )}
+                        </Pressable>
+                      );
+                    })}
+                  </ScrollView>
+                  <Text style={styles.categoryCounterText}>{`${selectedTradeCategories.length} categories selected (min. 1)`}</Text>
+                </>
+              )}
             </View>
           )}
 
@@ -588,6 +650,13 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     fontSize: 16,
     color: Colors.light.text,
+  },
+  priceInput: {
+    width: 140,
+    paddingVertical: 18,
+    fontSize: 24,
+    fontWeight: '600',
+    textAlign: 'center',
   },
   textArea: {
     minHeight: 120,
@@ -846,6 +915,19 @@ const styles = StyleSheet.create({
     gap: 10,
     alignItems: 'center',
     paddingHorizontal: 20,
+  },
+  tradeCategoriesScroll: {
+    marginTop: 8,
+    marginBottom: 16,
+    maxHeight: 180,
+    marginHorizontal: -20,
+  },
+  tradeCategoriesContainer: {
+    gap: 10,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    paddingHorizontal: 20,
+    paddingBottom: 10,
   },
   categoryPill: {
     flexDirection: 'row',
