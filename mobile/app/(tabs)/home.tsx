@@ -231,22 +231,43 @@ export default function HomeScreen() {
 
         <View style={styles.forYouList}>
           {forYouItems.map((item) => (
-            <TouchableOpacity
-              key={item.id.toString()}
-              style={styles.forYouItemContainer}
-              onPress={() => router.push(`/listing/${item.id}`)}
-              activeOpacity={0.9}
-            >
-              {item.images && item.images[0]?.thumbnailUrl ? (
-                <Image style={styles.forYouImagePlaceholder} source={{ uri: item.images[0].thumbnailUrl }} />
+            <View key={item.id.toString()} style={styles.forYouItemContainer}>
+              {item.images && item.images.length > 0 ? (
+                <View style={[styles.forYouImagePlaceholder, { overflow: 'hidden', backgroundColor: 'transparent' }]}>
+                  <ScrollView
+                    horizontal
+                    pagingEnabled
+                    showsHorizontalScrollIndicator={false}
+                    nestedScrollEnabled={true}
+                    style={{ flex: 1 }}
+                  >
+                    {item.images.map((img: any, idx: number) => (
+                      <TouchableOpacity
+                        key={`foryou-${item.id}-img-${idx}`}
+                        activeOpacity={0.9}
+                        onPress={() => router.push(`/listing/${item.id}`)}
+                        style={{ width: width - 40, height: '100%' }}
+                      >
+                        <Image
+                          source={{ uri: img.imageUrl || img.thumbnailUrl }}
+                          style={{ width: '100%', height: '100%', resizeMode: 'cover' }}
+                        />
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </View>
               ) : (
-                <View style={styles.forYouImagePlaceholder} />
+                <TouchableOpacity onPress={() => router.push(`/listing/${item.id}`)} activeOpacity={0.9}>
+                  <View style={styles.forYouImagePlaceholder} />
+                </TouchableOpacity>
               )}
-              <View style={styles.forYouDetails}>
-                <ThemedText style={styles.forYouTitle} numberOfLines={1}>{item.title}</ThemedText>
-                <ThemedText style={styles.itemPrice}>${item.price}</ThemedText>
-              </View>
-            </TouchableOpacity>
+              <TouchableOpacity onPress={() => router.push(`/listing/${item.id}`)} activeOpacity={0.9}>
+                <View style={styles.forYouDetails}>
+                  <ThemedText style={styles.forYouTitle} numberOfLines={1}>{item.title}</ThemedText>
+                  <ThemedText style={styles.itemPrice}>${item.price}</ThemedText>
+                </View>
+              </TouchableOpacity>
+            </View>
           ))}
         </View>
 

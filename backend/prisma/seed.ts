@@ -89,6 +89,38 @@ async function main() {
     data: { name: 'Clothing', description: 'Jackets, shirts, pants, shoes' },
   });
 
+  const catTextbooks = await prisma.category.create({
+    data: { name: 'Textbooks', description: 'Course materials, textbooks, calculators' },
+  });
+
+  const catDorm = await prisma.category.create({
+    data: { name: 'Dorm Essentials', description: 'Mini-fridges, microwaves, decor, organizers' },
+  });
+
+  const catTickets = await prisma.category.create({
+    data: { name: 'Tickets & Events', description: 'Sports tickets, concerts, campus events' },
+  });
+
+  const catTransportation = await prisma.category.create({
+    data: { name: 'Transportation', description: 'Bicycles, scooters, skateboards, carpool' },
+  });
+
+  const catFitness = await prisma.category.create({
+    data: { name: 'Fitness & Sports', description: 'Workout gear, weights, sports equipment' },
+  });
+
+  const catServices = await prisma.category.create({
+    data: { name: 'Services', description: 'Tutoring, moving help, cleaning, odd jobs' },
+  });
+
+  const catHousing = await prisma.category.create({
+    data: { name: 'Housing & Subleases', description: 'Apartment subleases, room rentals' },
+  });
+
+  const catFree = await prisma.category.create({
+    data: { name: 'Free', description: 'Items being given away for free' },
+  });
+
   // 4. Create Listings with Images and Categories
   console.log('Creating listings...');
   
