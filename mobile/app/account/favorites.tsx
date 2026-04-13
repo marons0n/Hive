@@ -62,7 +62,7 @@ export default function FavoritesScreen() {
                 ) : favorites.length === 0 ? (
                     <View style={styles.emptyContainer}>
                         <IconSymbol name="heart.slash.fill" size={48} color="#CCC" />
-                        <Text style={styles.emptyText}>You haven't favorited any items yet.</Text>
+                        <Text style={styles.emptyText}>You haven&apos;t favorited any items yet.</Text>
                     </View>
                 ) : (
                     <View style={styles.listContainer}>

@@ -88,7 +88,9 @@ export default function ChatListScreen() {
           }
           ListEmptyComponent={
             <View style={{ alignItems: 'center', marginTop: 40 }}>
-              <ThemedText style={{ color: secondaryText}}>To start a conversation, search for a user and click 'Message'.</ThemedText>
+              <ThemedText style={{ color: secondaryText }}>
+                To start a conversation, search for a user and click {"'Message'."}
+              </ThemedText>
             </View>
           }
           ItemSeparatorComponent={() => (
