@@ -27,7 +27,7 @@ Cookie: JSESSIONID=<session_id>
 
 ---
 
-## 1. Authentication (Simplified for MVP)
+## 1. Authentication **(ALL COMPLETE)**
 
 ### 1.1 Register New User **(COMPLETE)**
 **POST** `/auth/register`
@@ -45,15 +45,67 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
+**Response** (200):
+```json
+{
+  "message": "Verification email sent"
+}
+```
+
+### 1.2 Verify Email **(COMPLETE)**
+**POST** `/auth/verify-email`
+
+**Request Body**:
+```json
+{
+  "email": "student@lehigh.edu",
+  "verificationCode": "123456"
+}
+```
+
 **Response** (201):
 ```json
 {
-  "message": "Registration successful",
+  "message": "Email verified and registration successful",
   "userId": 123
 }
 ```
 
-### 1.2 Login **(COMPLETE)**
+### 1.3 Check Email **(COMPLETE)**
+**POST** `/auth/check-email`
+
+**Request Body**:
+```json
+{
+  "email": "student@lehigh.edu"
+}
+```
+
+**Response** (200):
+```json
+{
+  "message": "Email is available"
+}
+```
+
+### 1.4 Forgot Password Request **(COMPLETE)**
+**POST** `/auth/forgot-password`
+
+**Request Body**:
+```json
+{
+  "email": "student@lehigh.edu"
+}
+```
+
+**Response** (200):
+```json
+{
+  "message": "Password reset code sent to email"
+}
+```
+
+### 1.5 Login **(COMPLETE)**
 **POST** `/auth/login` 
 
 **Request Body**:
@@ -78,19 +130,19 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 1.3 Logout **(COMPLETE)**
+### 1.6 Logout **(COMPLETE)**
 **POST** `/auth/logout`
 
 **Response** (204): No content
 
-### 1.4 Reset Password ***(TODO!!)***
+### 1.7 Reset Password **(COMPLETE)**
 **POST** `/auth/reset-password`
 
 **Request Body**:
 ```json
 {
   "email": "student@lehigh.edu",
-  "currentPassword": "OldPass123!",
+  "verificationCode": "123456",
   "newPassword": "NewSecurePass123!"
 }
 ```
@@ -98,7 +150,7 @@ Cookie: JSESSIONID=<session_id>
 **Response** (200):
 ```json
 {
-  "message": "Password updated successfully"
+  "message": "Password has been safely reset"
 }
 ```
 
@@ -143,8 +195,12 @@ Cookie: JSESSIONID=<session_id>
 
 **Response** (200): Updated user object
 
+### 2.3 Delete Current User **(COMPLETE)**
+**DELETE** `/users/me`
 
-### 2.3 Get User By ID **(COMPLETE)**
+**Response** (204): No content
+
+### 2.4 Get User By ID **(COMPLETE)**
 **GET** `/users/{userId}` 
 
 **Response** (200):
@@ -163,7 +219,7 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 2.4 Get User's Active Listings **(COMPLETE)**
+### 2.5 Get User's Active Listings **(COMPLETE)**
 **GET** `/users/{userId}/listings?status=ACTIVE`
 
 **Query Parameters**:
@@ -191,7 +247,7 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 2.5 Get User Reviews ***TODO!!!***
+### 2.6 Get User Reviews ***TODO!!!***
 **GET** `/users/{userId}/reviews`
 
 **Query Parameters**:
@@ -342,7 +398,47 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 3.4 Update Listing **(COMPLETE)**
+### 3.4 Get Listing Details **(COMPLETE)**
+**GET** `/listings/{listingId}`
+
+**Response** (200):
+```json
+{
+  "id": 789,
+  "userId": 123,
+  "userName": "John Doe",
+  "userProfilePicture": "/uploads/profiles/123.jpg",
+  "userRating": 4.8,
+  "title": "Queen Bed Frame - white",
+  "description": "Gently used bed frame, perfect for dorm rooms. Bought last year, moving out.",
+  "price": 100.00,
+  "condition": "GOOD",
+  "categories": [
+    {"id": 1, "name": "Furniture"},
+    {"id": 5, "name": "Dorm Essentials"}
+  ],
+  "listingType": "ITEM",
+  "images": [
+    {
+      "id": 1,
+      "imageUrl": "/uploads/listings/789_1.jpg",
+      "displayOrder": 0
+    }
+  ],
+  "location": "Campus Area",
+  "latitude": 40.6065,
+  "longitude": -75.3782,
+  "distance": 1.2,
+  "isTradeable": true,
+  "status": "ACTIVE",
+  "viewsCount": 46,
+  "isFavorited": false,
+  "createdAt": "2026-01-20T10:00:00Z",
+  "updatedAt": "2026-01-20T10:00:00Z"
+}
+```
+
+### 3.5 Update Listing **(COMPLETE)**
 **PUT** `/listings/{listingId}`
 
 **Auth**: Required (must be the listing owner)
@@ -362,7 +458,7 @@ Cookie: JSESSIONID=<session_id>
 
 **Response** (200): Updated listing object
 
-### 3.5 Change Listing Status
+### 3.6 Change Listing Status ***TODO!!!***
 **PATCH** `/listings/{listingId}/status`
 
 **Request Body**:
@@ -381,7 +477,7 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 3.6 Delete Listing **(COMPLETE)**
+### 3.7 Delete Listing **(COMPLETE)**
 **DELETE** `/listings/{listingId}`
 
 **Auth**: Required (must be the listing owner)
@@ -390,7 +486,7 @@ Cookie: JSESSIONID=<session_id>
 
 **Response** (204): No content
 
-### 3.7 Get Recently Viewed Listings
+### 3.8 Get Recently Viewed Listings **(COMPLETE)**
 **GET** `/listings/recently-viewed`
 
 **Response** (200):
@@ -408,7 +504,7 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 3.8 Get Recommended Listings
+### 3.9 Get Recommended Listings ***TODO!!!***
 **GET** `/listings/recommended`
 
 **Query Parameters**:
@@ -421,7 +517,7 @@ Cookie: JSESSIONID=<session_id>
 
 ## 4. Categories
 
-### 4.1 Get All Categories
+### 4.1 Get All Categories **(COMPLETE)**
 **GET** `/categories`
 
 **Response** (200):
@@ -450,7 +546,7 @@ Cookie: JSESSIONID=<session_id>
 
 ## 5. Favorites (Saved Listings)
 
-### 5.1 Add to Favorites
+### 5.1 Add to Favorites **(COMPLETE)**
 **POST** `/favorites`  
 **Alias:** **POST** `/users/{userId}/favorites`
 
@@ -470,7 +566,7 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 5.2 Get User's Favorites
+### 5.2 Get User's Favorites **(COMPLETE)**
 **GET** `/favorites`  
 **Alias:** **GET** `/users/{userId}/favorites`
 
@@ -499,7 +595,7 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 5.3 Remove from Favorites
+### 5.3 Remove from Favorites **(COMPLETE)**
 **DELETE** `/favorites/{listingId}`  
 **Alias:** **DELETE** `/users/{userId}/favorites/{listingId}`
 
@@ -509,7 +605,7 @@ Cookie: JSESSIONID=<session_id>
 
 ## 6. Messaging
 
-### 6.1 Create/Get Conversation
+### 6.1 Create/Get Conversation  **(COMPLETE)**
 **POST** `/conversations`
 
 **Request Body**:
@@ -535,7 +631,7 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 6.2 Get All Conversations
+### 6.2 Get All Conversations **(COMPLETE)**
 **GET** `/conversations`
 
 **Query Parameters**:
@@ -564,7 +660,7 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 6.3 Get Conversation Messages
+### 6.3 Get Conversation Messages **(COMPLETE)**
 **GET** `/conversations/{conversationId}/messages`
 
 **Query Parameters**:
@@ -598,7 +694,7 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 6.4 Send Message
+### 6.4 Send Message **(COMPLETE)**
 **POST** `/conversations/{conversationId}/messages`
 
 **Request Body**:
@@ -620,7 +716,7 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 6.5 Mark Messages as Read
+### 6.5 Mark Messages as Read **(COMPLETE)**
 **PATCH** `/conversations/{conversationId}/mark-read`
 
 **Response** (200):
@@ -630,7 +726,7 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 6.6 Get Unread Message Count
+### 6.6 Get Unread Message Count **(COMPLETE)**
 **GET** `/messages/unread-count`
 
 **Response** (200):
@@ -642,17 +738,18 @@ Cookie: JSESSIONID=<session_id>
 
 ---
 
-## 7. Trade Offers
+## 7. Offers (Buy & Trade)
 
-### 7.1 Create Trade Offer
-**POST** `/trades`
+### 7.1 Create Offer **(COMPLETE)**
+**POST** `/offers`
 
 **Request Body**:
 ```json
 {
+  "listingId": 789,
+  "offeredPrice": 80.00,
   "offeredListingId": 101,
-  "requestedListingId": 789,
-  "message": "I'd like to trade my desk for your bed frame"
+  "message": "I'd like to offer $80 or trade my desk for your bed frame"
 }
 ```
 
@@ -660,100 +757,74 @@ Cookie: JSESSIONID=<session_id>
 ```json
 {
   "id": 1,
-  "proposerId": 456,
-  "receiverId": 123,
-  "offeredListing": {
-    "id": 101,
-    "title": "Study Desk - wooden",
-    "price": 80.00,
-    "thumbnailUrl": "https://cdn.hive.app/listings/101_1_thumb.jpg"
-  },
-  "requestedListing": {
-    "id": 789,
-    "title": "Queen Bed Frame - white",
-    "price": 100.00,
-    "thumbnailUrl": "https://cdn.hive.app/listings/789_1_thumb.jpg"
-  },
-  "message": "I'd like to trade my desk for your bed frame",
+  "listingId": 789,
+  "buyerId": 456,
+  "sellerId": 123,
+  "offeredPrice": 80.00,
+  "offeredListingId": 101,
   "status": "PENDING",
   "createdAt": "2026-02-01T11:00:00Z"
 }
 ```
 
-### 7.2 Get Received Trade Offers
-**GET** `/trades/received`
-
-**Query Parameters**:
-- `status` (optional): PENDING, ACCEPTED, REJECTED
-- `page` (optional, default: 0)
-- `size` (optional, default: 20)
-
-**Response** (200):
-```json
-{
-  "content": [
-    {
-      "id": 1,
-      "proposer": {
-        "id": 456,
-        "name": "Jane Smith",
-        "profilePicture": "https://cdn.hive.app/profiles/456.jpg"
-      },
-      "offeredListing": {
-        "id": 101,
-        "title": "Study Desk - wooden",
-        "price": 80.00,
-        "thumbnailUrl": "https://cdn.hive.app/listings/101_1_thumb.jpg"
-      },
-      "requestedListing": {
-        "id": 789,
-        "title": "Queen Bed Frame - white",
-        "price": 100.00,
-        "thumbnailUrl": "https://cdn.hive.app/listings/789_1_thumb.jpg"
-      },
-      "message": "I'd like to trade my desk for your bed frame",
-      "status": "PENDING",
-      "createdAt": "2026-02-01T11:00:00Z"
-    }
-  ],
-  "totalElements": 1
-}
-```
-
-### 7.3 Get Sent Trade Offers
-**GET** `/trades/sent`
-
-**Response** (200): Similar structure to received trades
-
-### 7.4 Respond to Trade Offer
-**PATCH** `/trades/{tradeId}`
-
-**Request Body**:
-```json
-{
-  "status": "ACCEPTED"
-}
-```
+### 7.2 Get Offer **(COMPLETE)**
+**GET** `/offers/{offerId}`
 
 **Response** (200):
 ```json
 {
   "id": 1,
-  "status": "ACCEPTED",
-  "respondedAt": "2026-02-01T12:00:00Z"
+  "listingId": 789,
+  "listing": {
+    "id": 789,
+    "title": "Queen Bed Frame - white",
+    "price": 100.00,
+    "status": "ACTIVE"
+  },
+  "buyerId": 456,
+  "buyer": {
+    "id": 456,
+    "firstName": "Jane",
+    "lastName": "Smith"
+  },
+  "sellerId": 123,
+  "seller": {
+    "id": 123,
+    "firstName": "John",
+    "lastName": "Doe"
+  },
+  "offeredPrice": 80.00,
+  "offeredListingId": 101,
+  "status": "PENDING",
+  "createdAt": "2026-02-01T11:00:00Z"
 }
 ```
 
-### 7.5 Cancel Trade Offer
-**DELETE** `/trades/{tradeId}`
+### 7.3 Respond to Offer **(COMPLETE)**
+**PATCH** `/offers/{offerId}`
 
-**Response** (204): No content
+**Request Body**:
+```json
+{
+  "action": "ACCEPT",
+  "newPrice": 85.00,
+  "message": "I'll take 85 instead"
+}
+```
+*Note: `action` can be "ACCEPT", "COUNTER", or "REJECT". `newPrice` is only used when action is "COUNTER".*
+
+**Response** (200): Returns the updated offer object.
+
+### 7.4 Complete Offer (Sale successful) **(COMPLETE)**
+**POST** `/offers/{offerId}/complete`
+
+**Response** (200): Returns completed offer and marks listing as SOLD.
 
 ---
 
 ## 8. Reviews
 
-### 8.1 Create Review
+### 8.1 Create Review ***TODO!!!***
 **POST** `/reviews`
 
 **Request Body**:
@@ -781,9 +852,65 @@ Cookie: JSESSIONID=<session_id>
 
 ---
 
-## 9. Search
+## 9. Home Feed
 
-### 10.1 Search Listings
+### 9.1 Get Home Feed **(COMPLETE)**
+**GET** `/home`
+
+**Query Parameters**:
+- `forYouSize` (optional, default: 10, max: 50): Number of "For You" items to retrieve
+
+**Response** (200):
+```json
+{
+  "categories": [
+    {
+      "id": 1,
+      "name": "Furniture",
+      "description": "Beds, desks, chairs, storage",
+      "listingCount": 45
+    }
+  ],
+  "recentlyViewed": [
+    {
+      "id": 789,
+      "title": "Queen Bed Frame - white",
+      "price": 100.00,
+      "thumbnailUrl": "https://cdn.hive.app/listings/789_1_thumb.jpg",
+      "viewedAt": "2026-02-01T10:00:00Z"
+    }
+  ],
+  "forYou": [
+    {
+      "id": 789,
+      "userId": 123,
+      "userName": "John Doe",
+      "userProfilePicture": "/uploads/profiles/123.jpg",
+      "title": "Queen Bed Frame - white",
+      "description": "Gently used bed frame...",
+      "price": 100.00,
+      "condition": "GOOD",
+      "categories": [
+        {"id": 1, "name": "Furniture"}
+      ],
+      "images": [
+        {"thumbnailUrl": "/uploads/listings/789_1_thumb.jpg"}
+      ],
+      "location": "TBD",
+      "isTradeable": true,
+      "viewsCount": 45,
+      "isFavorited": false,
+      "createdAt": "2026-01-20T10:00:00Z"
+    }
+  ]
+}
+```
+
+---
+
+## 10. Search
+
+### 10.1 Search Listings ***TODO!!!***
 **GET** `/search`
 
 **Query Parameters**:
@@ -797,7 +924,7 @@ Cookie: JSESSIONID=<session_id>
 
 **Response** (200): Similar structure to Get All Listings
 
-### 10.2 Get Search Suggestions
+### 10.2 Get Search Suggestions ***TODO!!!***
 **GET** `/search/suggestions?q=bed`
 
 **Response** (200):

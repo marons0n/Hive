@@ -740,17 +740,18 @@ Cookie: JSESSIONID=<session_id>
 
 ---
 
-## 7. Trade Offers
+## 7. Offers (Buy & Trade)
 
-### 7.1 Create Trade Offer ***TODO!!!***
-**POST** `/trades`
+### 7.1 Create Offer **(COMPLETE)**
+**POST** `/offers`
 
 **Request Body**:
 ```json
 {
+  "listingId": 789,
+  "offeredPrice": 80.00,
   "offeredListingId": 101,
-  "requestedListingId": 789,
-  "message": "I'd like to trade my desk for your bed frame"
+  "message": "I'd like to offer $80 or trade my desk for your bed frame"
 }
 ```
 
@@ -758,94 +759,68 @@ Cookie: JSESSIONID=<session_id>
 ```json
 {
   "id": 1,
-  "proposerId": 456,
-  "receiverId": 123,
-  "offeredListing": {
-    "id": 101,
-    "title": "Study Desk - wooden",
-    "price": 80.00,
-    "thumbnailUrl": "https://cdn.hive.app/listings/101_1_thumb.jpg"
-  },
-  "requestedListing": {
-    "id": 789,
-    "title": "Queen Bed Frame - white",
-    "price": 100.00,
-    "thumbnailUrl": "https://cdn.hive.app/listings/789_1_thumb.jpg"
-  },
-  "message": "I'd like to trade my desk for your bed frame",
+  "listingId": 789,
+  "buyerId": 456,
+  "sellerId": 123,
+  "offeredPrice": 80.00,
+  "offeredListingId": 101,
   "status": "PENDING",
   "createdAt": "2026-02-01T11:00:00Z"
 }
 ```
 
-### 7.2 Get Received Trade Offers ***TODO!!!***
-**GET** `/trades/received`
-
-**Query Parameters**:
-- `status` (optional): PENDING, ACCEPTED, REJECTED
-- `page` (optional, default: 0)
-- `size` (optional, default: 20)
-
-**Response** (200):
-```json
-{
-  "content": [
-    {
-      "id": 1,
-      "proposer": {
-        "id": 456,
-        "name": "Jane Smith",
-        "profilePicture": "https://cdn.hive.app/profiles/456.jpg"
-      },
-      "offeredListing": {
-        "id": 101,
-        "title": "Study Desk - wooden",
-        "price": 80.00,
-        "thumbnailUrl": "https://cdn.hive.app/listings/101_1_thumb.jpg"
-      },
-      "requestedListing": {
-        "id": 789,
-        "title": "Queen Bed Frame - white",
-        "price": 100.00,
-        "thumbnailUrl": "https://cdn.hive.app/listings/789_1_thumb.jpg"
-      },
-      "message": "I'd like to trade my desk for your bed frame",
-      "status": "PENDING",
-      "createdAt": "2026-02-01T11:00:00Z"
-    }
-  ],
-  "totalElements": 1
-}
-```
-
-### 7.3 Get Sent Trade Offers ***TODO!!!***
-**GET** `/trades/sent`
-
-**Response** (200): Similar structure to received trades
-
-### 7.4 Respond to Trade Offer
-**PATCH** `/trades/{tradeId}`
-
-**Request Body**:
-```json
-{
-  "status": "ACCEPTED"
-}
-```
+### 7.2 Get Offer **(COMPLETE)**
+**GET** `/offers/{offerId}`
 
 **Response** (200):
 ```json
 {
   "id": 1,
-  "status": "ACCEPTED",
-  "respondedAt": "2026-02-01T12:00:00Z"
+  "listingId": 789,
+  "listing": {
+    "id": 789,
+    "title": "Queen Bed Frame - white",
+    "price": 100.00,
+    "status": "ACTIVE"
+  },
+  "buyerId": 456,
+  "buyer": {
+    "id": 456,
+    "firstName": "Jane",
+    "lastName": "Smith"
+  },
+  "sellerId": 123,
+  "seller": {
+    "id": 123,
+    "firstName": "John",
+    "lastName": "Doe"
+  },
+  "offeredPrice": 80.00,
+  "offeredListingId": 101,
+  "status": "PENDING",
+  "createdAt": "2026-02-01T11:00:00Z"
 }
 ```
 
-### 7.5 Cancel Trade Offer ***TODO!!!***
-**DELETE** `/trades/{tradeId}`
+### 7.3 Respond to Offer **(COMPLETE)**
+**PATCH** `/offers/{offerId}`
 
-**Response** (204): No content
+**Request Body**:
+```json
+{
+  "action": "ACCEPT",
+  "newPrice": 85.00,
+  "message": "I'll take 85 instead"
+}
+```
+*Note: `action` can be "ACCEPT", "COUNTER", or "REJECT". `newPrice` is only used when action is "COUNTER".*
+
+**Response** (200): Returns the updated offer object.
+
+### 7.4 Complete Offer (Sale successful) **(COMPLETE)**
+**POST** `/offers/{offerId}/complete`
+
+**Response** (200): Returns completed offer and marks listing as SOLD.
 
 ---
 
@@ -937,7 +912,7 @@ Cookie: JSESSIONID=<session_id>
 
 ## 10. Search
 
-### 10.1 Search Listings 
+### 10.1 Search Listings ***TODO!!!***
 **GET** `/search`
 
 **Query Parameters**:
@@ -951,7 +926,7 @@ Cookie: JSESSIONID=<session_id>
 
 **Response** (200): Similar structure to Get All Listings
 
-### 10.2 Get Search Suggestions
+### 10.2 Get Search Suggestions ***TODO!!!***
 **GET** `/search/suggestions?q=bed`
 
 **Response** (200):
