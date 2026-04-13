@@ -395,9 +395,26 @@ export const getAllListings = async (req: Request, res: Response) => {
         const queryUserId = req.query.userId ? parseInt(req.query.userId as string) : undefined;
         const currentUserId = req.session?.userId;
 
+        const statusParam = typeof req.query.status === 'string' ? req.query.status.trim().toUpperCase() : '';
+        const hasStatusFilter = Boolean(statusParam);
+
         const whereClause: any = {
-            status: 'ACTIVE'
         };
+
+        // Default behavior:
+        // - General feed/search returns only ACTIVE listings.
+        // - If userId query matches the current session user, return all statuses unless explicitly filtered.
+        if (hasStatusFilter) {
+            if (!['ACTIVE', 'SOLD', 'INACTIVE'].includes(statusParam)) {
+                return res.status(400).json({ error: 'Invalid status' });
+            }
+            whereClause.status = statusParam;
+        } else {
+            const isOwnerQuery = Boolean(queryUserId && currentUserId && queryUserId === currentUserId);
+            if (!isOwnerQuery) {
+                whereClause.status = 'ACTIVE';
+            }
+        }
 
         if (queryUserId && !isNaN(queryUserId)) {
             whereClause.userId = queryUserId;
@@ -458,6 +475,7 @@ export const getAllListings = async (req: Request, res: Response) => {
             title: l.title,
             description: l.description,
             price: l.price,
+            status: l.status,
             condition: "GOOD", // Placeholder as it's missing from schema
             categories: l.listingCategories.map(lc => ({ id: lc.category.id, name: lc.category.name })),
             images: l.listingImages.map(img => ({ thumbnailUrl: img.thumbnailUrl || img.imageUrl })),
@@ -477,6 +495,202 @@ export const getAllListings = async (req: Request, res: Response) => {
     } catch (error) {
         console.error('Error fetching all listings:', error);
         res.status(500).json({ error: 'Internal server error' });
+    }
+};
+
+export const updateListing = async (req: Request, res: Response) => {
+    try {
+        const userId = assertAuthenticated(req);
+        if (!userId) {
+            return res.status(401).json({ error: 'Unauthorized' });
+        }
+
+        const listingId = parseInt(req.params.listingId as string);
+        if (isNaN(listingId)) {
+            return res.status(400).json({ error: 'Invalid listingId' });
+        }
+
+        const existing = await prisma.listing.findUnique({
+            where: { id: listingId },
+            select: { id: true, userId: true, status: true },
+        });
+
+        if (!existing) {
+            return res.status(404).json({ error: 'Listing not found' });
+        }
+
+        if (existing.userId !== userId) {
+            return res.status(403).json({ error: 'Forbidden' });
+        }
+
+        const body = req.body ?? {};
+
+        const nextTitle = typeof body.title === 'string' ? body.title.trim() : undefined;
+        const nextDescription = typeof body.description === 'string' ? body.description.trim() : undefined;
+
+        const rawPrice = body.price;
+        const nextPrice =
+            rawPrice === undefined
+                ? undefined
+                : typeof rawPrice === 'number'
+                    ? String(rawPrice)
+                    : typeof rawPrice === 'string'
+                        ? rawPrice.trim()
+                        : undefined;
+
+        const rawListingType = body.listingType ?? body.type;
+        const nextType = rawListingType === undefined ? undefined : String(rawListingType ?? '').trim().toUpperCase();
+
+        const rawIsTradeable = body.isTradeable ?? body.isTradable;
+        const nextIsTradable = rawIsTradeable === undefined ? undefined : parseBoolean(rawIsTradeable);
+
+        const rawStatus = body.status;
+        const nextStatus = rawStatus === undefined ? undefined : String(rawStatus ?? '').trim().toUpperCase();
+
+        const categoryIdsRaw = body.categoryIds;
+        const categoryIdsParsed = categoryIdsRaw === undefined ? undefined : parseCategoryIds(categoryIdsRaw);
+
+        if (categoryIdsParsed === null) {
+            return res.status(400).json({ error: 'Invalid categoryIds' });
+        }
+
+        if (nextType !== undefined && !['ITEM', 'SERVICE'].includes(nextType)) {
+            return res.status(400).json({ error: 'Invalid listingType' });
+        }
+
+        if (nextIsTradable === null) {
+            return res.status(400).json({ error: 'Invalid isTradeable' });
+        }
+
+        if (nextStatus !== undefined && !['ACTIVE', 'SOLD', 'INACTIVE'].includes(nextStatus)) {
+            return res.status(400).json({ error: 'Invalid status' });
+        }
+
+        if (categoryIdsParsed && categoryIdsParsed.length > 3) {
+            return res.status(400).json({ error: 'categoryIds can have at most 3 category IDs' });
+        }
+
+        if (categoryIdsParsed) {
+            const uniqueCategoryIds = Array.from(new Set(categoryIdsParsed));
+            if (uniqueCategoryIds.length !== categoryIdsParsed.length) {
+                return res.status(400).json({ error: 'Duplicate categoryIds are not allowed' });
+            }
+
+            if (uniqueCategoryIds.length > 0) {
+                const categories = await prisma.category.findMany({
+                    where: { id: { in: uniqueCategoryIds } },
+                    select: { id: true },
+                });
+                if (categories.length !== uniqueCategoryIds.length) {
+                    const found = new Set(categories.map((c) => c.id));
+                    const missing = uniqueCategoryIds.filter((id) => !found.has(id));
+                    return res.status(400).json({ error: `Unknown categoryIds: ${missing.join(',')}` });
+                }
+            }
+        }
+
+        const hasAnyUpdate =
+            nextTitle !== undefined ||
+            nextDescription !== undefined ||
+            nextPrice !== undefined ||
+            nextType !== undefined ||
+            nextIsTradable !== undefined ||
+            nextStatus !== undefined ||
+            categoryIdsRaw !== undefined;
+
+        if (!hasAnyUpdate) {
+            return res.status(400).json({ error: 'No fields to update' });
+        }
+
+        const updated = await prisma.listing.update({
+            where: { id: listingId },
+            data: {
+                ...(nextTitle !== undefined ? { title: nextTitle } : {}),
+                ...(nextDescription !== undefined ? { description: nextDescription } : {}),
+                ...(nextPrice !== undefined ? { price: nextPrice } : {}),
+                ...(nextType !== undefined ? { type: nextType as any } : {}),
+                ...(nextIsTradable !== undefined ? { isTradable: nextIsTradable as boolean } : {}),
+                ...(nextStatus !== undefined ? { status: nextStatus as any, soldAt: nextStatus === 'SOLD' ? new Date() : null } : {}),
+                ...(categoryIdsParsed !== undefined
+                    ? {
+                        listingCategories: {
+                            deleteMany: {},
+                            create: categoryIdsParsed.map((categoryId, idx) => ({
+                                categoryId,
+                                displayOrder: idx,
+                            })),
+                        },
+                    }
+                    : {}),
+            },
+            include: {
+                listingCategories: {
+                    include: {
+                        category: {
+                            select: { id: true, name: true },
+                        },
+                    },
+                    orderBy: { displayOrder: 'asc' },
+                },
+            },
+        });
+
+        return res.status(200).json({
+            id: updated.id,
+            userId: updated.userId,
+            title: updated.title,
+            description: updated.description,
+            price: updated.price,
+            listingType: updated.type,
+            isTradeable: updated.isTradable,
+            status: updated.status,
+            categories: updated.listingCategories.map((lc) => ({
+                id: lc.category.id,
+                name: lc.category.name,
+            })),
+            updatedAt: updated.updatedAt,
+        });
+    } catch (error) {
+        console.error('Error updating listing:', error);
+        return res.status(500).json({ error: 'Internal server error' });
+    }
+};
+
+export const deleteListing = async (req: Request, res: Response) => {
+    try {
+        const userId = assertAuthenticated(req);
+        if (!userId) {
+            return res.status(401).json({ error: 'Unauthorized' });
+        }
+
+        const listingId = parseInt(req.params.listingId as string);
+        if (isNaN(listingId)) {
+            return res.status(400).json({ error: 'Invalid listingId' });
+        }
+
+        const existing = await prisma.listing.findUnique({
+            where: { id: listingId },
+            select: { id: true, userId: true, status: true },
+        });
+
+        if (!existing) {
+            return res.status(404).json({ error: 'Listing not found' });
+        }
+
+        if (existing.userId !== userId) {
+            return res.status(403).json({ error: 'Forbidden' });
+        }
+
+        // Soft-delete: mark as INACTIVE so it disappears from the public feed.
+        await prisma.listing.update({
+            where: { id: listingId },
+            data: { status: 'INACTIVE' },
+        });
+
+        return res.status(204).send();
+    } catch (error) {
+        console.error('Error deleting listing:', error);
+        return res.status(500).json({ error: 'Internal server error' });
     }
 };
 
