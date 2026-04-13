@@ -112,6 +112,76 @@ describe('Listing routes', () => {
         expect(listing!.listingCategories[0].categoryId).toBe(category.id);
     });
 
+    test('POST /api/v1/listings with trade preferences -> 201 + valid trade preferences in response', async () => {
+        const { cookies, userId } = await registerAndLogin();
+        
+        const category1 = await prisma.category.create({
+            data: { name: uniqueCategoryName(), description: 'Item Category' },
+        });
+
+        const tradeCategory1 = await prisma.category.create({
+            data: { name: uniqueCategoryName(), description: 'Trade Category 1' },
+        });
+
+        const tradeCategory2 = await prisma.category.create({
+            data: { name: uniqueCategoryName(), description: 'Trade Category 2' },
+        });
+
+        const createRes = await request(app)
+            .post('/api/v1/listings')
+            .set('Cookie', cookies)
+            .send({
+                title: 'Trading Card',
+                description: 'Looking to trade',
+                price: 50,
+                categoryIds: [category1.id],
+                tradeCategoryIds: [tradeCategory1.id, tradeCategory2.id],
+                listingType: 'ITEM',
+                isTradeable: true,
+            })
+            .expect(201);
+
+        const listingId = Number(createRes.body.id);
+        const getRes = await request(app)
+            .get(`/api/v1/listings/${listingId}`)
+            .set('Cookie', cookies)
+            .expect(200);
+
+        expect(getRes.body).toHaveProperty('tradePreferences');
+        expect(Array.isArray(getRes.body.tradePreferences)).toBe(true);
+        expect(getRes.body.tradePreferences.length).toBe(2);
+        
+        const ids = getRes.body.tradePreferences.map((t: any) => t.id);
+        expect(ids).toContain(tradeCategory1.id);
+        expect(ids).toContain(tradeCategory2.id);
+
+        const listing = await prisma.listing.findUnique({
+            where: { id: listingId },
+            include: { listingTradeCategories: true },
+        });
+        expect(listing!.listingTradeCategories.length).toBe(2);
+    });
+
+    test('GET /api/v1/listings -> 200 + includes images array', async () => {
+        const owner = await registerAndLogin();
+        const other = await registerAndLogin();
+        const { listingId } = await createListing(owner.cookies);
+
+        const feedRes = await request(app)
+            .get('/api/v1/listings')
+            .set('Cookie', other.cookies)
+            .expect(200);
+
+        expect(feedRes.body).toHaveProperty('content');
+        expect(Array.isArray(feedRes.body.content)).toBe(true);
+        expect(feedRes.body.content.length).toBeGreaterThan(0);
+        
+        const item = feedRes.body.content.find((i: any) => i.id === listingId);
+        expect(item).toBeDefined();
+        expect(item).toHaveProperty('images');
+        expect(Array.isArray(item.images)).toBe(true);
+    });
+
     test('POST /api/v1/listings without session -> 401', async () => {
         const res = await request(app)
             .post('/api/v1/listings')
@@ -169,7 +239,7 @@ describe('Listing routes', () => {
             .expect(403);
     });
 
-    test('DELETE /api/v1/listings/:listingId -> 204 + soft-deletes and disappears from default feed', async () => {
+    test('DELETE /api/v1/listings/:listingId -> 204 + hard-deletes listing', async () => {
         const { cookies, userId } = await registerAndLogin();
         const { listingId } = await createListing(cookies);
 
@@ -179,22 +249,7 @@ describe('Listing routes', () => {
             .expect(204);
 
         const listing = await prisma.listing.findUnique({ where: { id: listingId } });
-        expect(listing).not.toBeNull();
-        expect(listing!.userId).toBe(userId);
-        expect(listing!.status).toBe('INACTIVE');
-
-        const feedRes = await request(app).get('/api/v1/listings').set('Cookie', cookies).expect(200);
-        const ids = (feedRes.body?.content || []).map((l: any) => l.id);
-        expect(ids).not.toContain(listingId);
-
-        const myListingsRes = await request(app)
-            .get(`/api/v1/listings?userId=${encodeURIComponent(String(userId))}&size=50`)
-            .set('Cookie', cookies)
-            .expect(200);
-        const myIds = (myListingsRes.body?.content || []).map((l: any) => ({ id: l.id, status: l.status }));
-        const found = myIds.find((x: any) => x.id === listingId);
-        expect(found).toBeDefined();
-        expect(found.status).toBe('INACTIVE');
+        expect(listing).toBeNull();
     });
 
     test('DELETE /api/v1/listings/:listingId by non-owner -> 403', async () => {
