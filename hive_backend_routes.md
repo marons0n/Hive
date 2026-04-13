@@ -371,6 +371,7 @@ Cookie: JSESSIONID=<session_id>
       "title": "Queen Bed Frame - white",
       "description": "Gently used bed frame...",
       "price": 100.00,
+      "status": "ACTIVE",
       "condition": "GOOD",
       "categories": [
         {"id": 1, "name": "Furniture"},
@@ -435,19 +436,27 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 3.5 Update Listing ***TODO!!!***
+### 3.5 Update Listing **(COMPLETE)**
 **PUT** `/listings/{listingId}`
+
+**Auth**: Required (must be the listing owner)
 
 **Request Body**:
 ```json
 {
   "title": "Queen Bed Frame - white (Price Reduced!)",
   "description": "Updated description",
-  "price": 80.00,
-  "condition": "GOOD",
-  "isTradeable": true
+  "price": "80",
+  "listingType": "ITEM",
+  "isTradeable": true,
+  "status": "ACTIVE",
+  "categoryIds": [1, 5]
 }
 ```
+
+**Notes**:
+- `categoryIds` (if provided) replaces all existing categories.
+- `status` must be one of `ACTIVE`, `SOLD`, `INACTIVE`.
 
 **Response** (200): Updated listing object
 
@@ -470,8 +479,12 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 3.7 Delete Listing ***TODO!!!***
+### 3.7 Delete Listing **(COMPLETE)**
 **DELETE** `/listings/{listingId}`
+
+**Auth**: Required (must be the listing owner)
+
+**Behavior**: Soft-delete (sets listing `status` to `INACTIVE`) so it disappears from the default feed.
 
 **Response** (204): No content
 

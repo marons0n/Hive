@@ -285,12 +285,14 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 3.3 Get All Listings (Marketplace Feed) ***(TODO!!!)***
+### 3.3 Get All Listings (Marketplace Feed) **(COMPLETE)**
 **GET** `/listings`
 
 **Query Parameters**:
 - `search` (optional): keyword search
 - `categoryIds` (optional): comma-separated category IDs (e.g., "1,5,7")
+- `userId` (optional): when set to the current session user, returns their listings (any status)
+- `status` (optional): `ACTIVE`, `SOLD`, or `INACTIVE`
 - `minPrice` (optional): minimum price
 - `maxPrice` (optional): maximum price
 - `condition` (optional): NEW, LIKE_NEW, GOOD, FAIR, POOR
@@ -315,6 +317,7 @@ Cookie: JSESSIONID=<session_id>
       "title": "Queen Bed Frame - white",
       "description": "Gently used bed frame...",
       "price": 100.00,
+      "status": "ACTIVE",
       "condition": "GOOD",
       "categories": [
         {"id": 1, "name": "Furniture"},
@@ -339,17 +342,21 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 3.4 Update Listing
+### 3.4 Update Listing **(COMPLETE)**
 **PUT** `/listings/{listingId}`
+
+**Auth**: Required (must be the listing owner)
 
 **Request Body**:
 ```json
 {
   "title": "Queen Bed Frame - white (Price Reduced!)",
   "description": "Updated description",
-  "price": 80.00,
-  "condition": "GOOD",
-  "isTradeable": true
+  "price": "80",
+  "listingType": "ITEM",
+  "isTradeable": true,
+  "status": "ACTIVE",
+  "categoryIds": [1, 5]
 }
 ```
 
@@ -374,8 +381,12 @@ Cookie: JSESSIONID=<session_id>
 }
 ```
 
-### 3.6 Delete Listing
+### 3.6 Delete Listing **(COMPLETE)**
 **DELETE** `/listings/{listingId}`
+
+**Auth**: Required (must be the listing owner)
+
+**Behavior**: Soft-delete (sets listing `status` to `INACTIVE`) so it disappears from the default feed.
 
 **Response** (204): No content
 
