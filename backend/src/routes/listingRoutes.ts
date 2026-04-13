@@ -6,10 +6,11 @@ const router = express.Router();
 
 router.post('/', listingController.createListing);
 router.get('/', listingController.getAllListings);
-router.post('/', listingController.createListing);
 
 router.get('/recently-viewed', listingController.getRecentlyViewedListings);
 router.get('/:listingId', listingController.getListingDetails);
+router.put('/:listingId', listingController.updateListing);
+router.delete('/:listingId', listingController.deleteListing);
 
 router.post('/:listingId/images', upload.array('files', 10), listingController.uploadListingImages);
 

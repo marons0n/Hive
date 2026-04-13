@@ -11,9 +11,10 @@ import {
     TextInput,
     KeyboardAvoidingView,
     Platform,
+    Alert,
 } from 'react-native';
-import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocalSearchParams, useRouter, Stack, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { IconSymbol } from '@/components/ui/icon-symbol';
@@ -101,6 +102,8 @@ export default function ListingDetailScreen() {
     const [offerKind, setOfferKind] = useState<'BUY' | 'TRADE' | null>(null);
     const [offerValue, setOfferValue] = useState('');
     const [openingOfferChat, setOpeningOfferChat] = useState(false);
+
+    const isOwner = Boolean(user?.id && listing?.userId && Number(listing.userId) === Number(user.id));
 
     const imageUrls = useMemo(() => {
         const imgs: string[] = (listing?.images || [])
@@ -219,24 +222,25 @@ export default function ListingDetailScreen() {
         }
     }, [listing]);
 
-    useEffect(() => {
-        const fetchListing = async () => {
-            try {
-                setLoading(true);
-                const res = await fetch(`${API_BASE_URL}/listings/${id}`, { credentials: 'include' });
-                const data = await res.json();
-                if (data) setListing(data);
-            } catch (err) {
-                console.error('Error fetching listing details:', err);
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        if (id) {
-            fetchListing();
+    const fetchListing = useCallback(async () => {
+        if (!id) return;
+        try {
+            setLoading(true);
+            const res = await fetch(`${API_BASE_URL}/listings/${id}`, { credentials: 'include' });
+            const data = await res.json();
+            if (data) setListing(data);
+        } catch (err) {
+            console.error('Error fetching listing details:', err);
+        } finally {
+            setLoading(false);
         }
     }, [id]);
+
+    useFocusEffect(
+        useCallback(() => {
+            fetchListing();
+        }, [fetchListing])
+    );
 
     const handleToggleFavorite = async () => {
         if (!listing?.id) return;
@@ -264,6 +268,55 @@ export default function ListingDetailScreen() {
             console.error('Error toggling favorite:', error);
             setIsFavorited(!newStatus); // Revert on failure
         }
+    };
+
+    const handleEditListing = () => {
+        if (!listing?.id) return;
+        router.push({ pathname: '/listing/[id]/edit', params: { id: String(listing.id) } } as any);
+    };
+
+    const handleOwnerMenu = () => {
+        if (!listing?.id) return;
+
+        Alert.alert('Listing options', undefined, [
+            { text: 'Edit', onPress: handleEditListing },
+            { text: 'Delete', style: 'destructive', onPress: handleDeleteListing },
+            { text: 'Cancel', style: 'cancel' },
+        ]);
+    };
+
+    const deleteListing = async () => {
+        if (!listing?.id) return;
+        try {
+            const res = await fetch(`${API_BASE_URL}/listings/${listing.id}`, {
+                method: 'DELETE',
+                credentials: 'include',
+            });
+
+            if (!res.ok) {
+                const text = await res.text();
+                throw new Error(text || 'Failed to delete listing');
+            }
+
+            Alert.alert('Deleted', 'Your listing has been deleted.', [
+                {
+                    text: 'OK',
+                    onPress: () => {
+                        router.replace('/(tabs)/selling');
+                    },
+                },
+            ]);
+        } catch (e: any) {
+            console.error('Error deleting listing:', e);
+            Alert.alert('Error', e?.message || 'Failed to delete listing. Please try again.');
+        }
+    };
+
+    const handleDeleteListing = () => {
+        Alert.alert('Delete listing?', 'This will remove your listing from the marketplace.', [
+            { text: 'Cancel', style: 'cancel' },
+            { text: 'Delete', style: 'destructive', onPress: deleteListing },
+        ]);
     };
 
     const handleMessageUser = async () => {
@@ -374,14 +427,27 @@ export default function ListingDetailScreen() {
                             <IconSymbol name="chevron.left" size={26} color={palette.amber} />
                         </TouchableOpacity>
 
-                        <TouchableOpacity
-                            onPress={handleToggleFavorite}
-                            activeOpacity={0.85}
-                            style={[styles.floatingIconButton, { backgroundColor: palette.surface }]}
-                            accessibilityLabel={isFavorited ? 'Remove from favorites' : 'Add to favorites'}
-                        >
-                            <IconSymbol name="heart.fill" size={24} color={isFavorited ? palette.amber : palette.icon} />
-                        </TouchableOpacity>
+                        <View style={styles.floatingHeaderRight}>
+                            {isOwner ? (
+                                <TouchableOpacity
+                                    onPress={handleOwnerMenu}
+                                    activeOpacity={0.85}
+                                    style={[styles.floatingIconButton, { backgroundColor: palette.surface }]}
+                                    accessibilityLabel="Edit or delete listing"
+                                >
+                                    <IconSymbol name="pencil" size={22} color={palette.amber} />
+                                </TouchableOpacity>
+                            ) : (
+                                <TouchableOpacity
+                                    onPress={handleToggleFavorite}
+                                    activeOpacity={0.85}
+                                    style={[styles.floatingIconButton, { backgroundColor: palette.surface }]}
+                                    accessibilityLabel={isFavorited ? 'Remove from favorites' : 'Add to favorites'}
+                                >
+                                    <IconSymbol name="heart.fill" size={24} color={isFavorited ? palette.amber : palette.icon} />
+                                </TouchableOpacity>
+                            )}
+                        </View>
                     </View>
 
                     {/* Carousel arrows + counter */}
@@ -633,6 +699,11 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
     },
     scrollContent: {
+    floatingHeaderRight: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+    },
         paddingHorizontal: 24,
     },
 
