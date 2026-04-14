@@ -17,6 +17,10 @@ import { Colors } from "@/constants/theme";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as SecureStore from 'expo-secure-store';
+import {
+  CodeField,
+  Cursor,
+} from 'react-native-confirmation-code-field';
 
 const { width, height } = Dimensions.get("window");
 const SHEET_HEIGHT = height * 0.65;
@@ -123,8 +127,7 @@ function SignUpSheet({
     const [gradYear, setGradYear] = useState("");
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
-    const [verificationCode, setVerificationCode] = useState(["", "", "", "", "", ""]);
-    const inputRefs = useRef<Array<TextInput | null>>([]);
+    const [verificationCode, setVerificationCode] = useState("");
     const [errors, setErrors] = useState<{ [key: string]: string }>({});
 
     useEffect(() => {
@@ -139,7 +142,7 @@ function SignUpSheet({
             setGradYear("");
             setPassword("");
             setConfirmPassword("");
-            setVerificationCode(["", "", "", "", "", ""]);
+            setVerificationCode("");
             setErrors({});
         }
     }, [isOpen]);
@@ -192,7 +195,7 @@ function SignUpSheet({
                 isValid = false;
             }
         } else if (currentStep === 5) {
-            if (verificationCode.some(digit => !digit)) {
+            if (verificationCode.length !== 6) {
                 newErrors.verificationCode = "please enter the full 6-digit code";
                 isValid = false;
             }
@@ -202,21 +205,7 @@ function SignUpSheet({
         return isValid;
     };
 
-    const handleCodeChange = (text: string, index: number) => {
-        const newCode = [...verificationCode];
-        newCode[index] = text;
-        setVerificationCode(newCode);
 
-        if (text && index < 5) {
-            inputRefs.current[index + 1]?.focus();
-        }
-    };
-
-    const handleCodeKeyPress = (e: any, index: number) => {
-        if (e.nativeEvent.key === "Backspace" && !verificationCode[index] && index > 0) {
-            inputRefs.current[index - 1]?.focus();
-        }
-    };
 
     const handleContinue = async () => {
         Keyboard.dismiss();
@@ -281,7 +270,7 @@ function SignUpSheet({
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({
                             email,
-                            verificationCode: verificationCode.join(""),
+                            verificationCode: verificationCode,
                         }),
                     });
 
@@ -516,21 +505,27 @@ function SignUpSheet({
                                 An email was sent to your school email with a verification code. Please enter here:
                             </Text>
 
-                            <View style={{ flexDirection: 'row', gap: 8 }}>
-                                {verificationCode.map((digit, index) => (
-                                    <TextInput
+                            <CodeField
+                                value={verificationCode}
+                                onChangeText={(text) => setVerificationCode(text.replace(/[^0-9]/g, ''))}
+                                cellCount={6}
+                                rootStyle={{ flexDirection: 'row', gap: 8, justifyContent: 'center' }}
+                                keyboardType="number-pad"
+                                renderCell={({ index, symbol, isFocused }) => (
+                                    <View
                                         key={index}
-                                        ref={(ref) => { inputRefs.current[index] = ref; }}
-                                        style={styles.codeInput}
-                                        value={digit}
-                                        onChangeText={(text) => handleCodeChange(text, index)}
-                                        onKeyPress={(e) => handleCodeKeyPress(e, index)}
-                                        keyboardType="number-pad"
-                                        maxLength={1}
-                                        selectionColor={Colors.light.amber}
-                                    />
-                                ))}
-                            </View>
+                                        style={[
+                                            styles.codeInput,
+                                            isFocused && { borderColor: Colors.light.amber },
+                                            { justifyContent: 'center', alignItems: 'center' }
+                                        ]}
+                                    >
+                                        <Text style={{ fontSize: 24 }}>
+                                            {symbol || (isFocused ? <Cursor /> : null)}
+                                        </Text>
+                                    </View>
+                                )}
+                            />
                             {errors.verificationCode && (
                                 <Text style={[styles.errorText, { marginTop: 16, textAlign: 'center' }]}>{errors.verificationCode}</Text>
                             )}
@@ -689,10 +684,9 @@ function ForgotPasswordSheet({
     const slideAnim = useRef(new Animated.Value(0)).current;
 
     const [email, setEmail] = useState("");
-    const [verificationCode, setVerificationCode] = useState(["", "", "", "", "", ""]);
+    const [verificationCode, setVerificationCode] = useState("");
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
-    const inputRefs = useRef<Array<TextInput | null>>([]);
     const [errors, setErrors] = useState<{ [key: string]: string }>({});
 
     useEffect(() => {
@@ -700,7 +694,7 @@ function ForgotPasswordSheet({
             setStep(1);
             slideAnim.setValue(0);
             setEmail("");
-            setVerificationCode(["", "", "", "", "", ""]);
+            setVerificationCode("");
             setPassword("");
             setConfirmPassword("");
             setErrors({});
@@ -725,7 +719,7 @@ function ForgotPasswordSheet({
                 isValid = false;
             }
         } else if (currentStep === 2) {
-            if (verificationCode.some(digit => !digit)) {
+            if (verificationCode.length !== 6) {
                 newErrors.verificationCode = "please enter the full 6-digit code";
                 isValid = false;
             }
@@ -744,21 +738,7 @@ function ForgotPasswordSheet({
         return isValid;
     };
 
-    const handleCodeChange = (text: string, index: number) => {
-        const newCode = [...verificationCode];
-        newCode[index] = text;
-        setVerificationCode(newCode);
 
-        if (text && index < 5) {
-            inputRefs.current[index + 1]?.focus();
-        }
-    };
-
-    const handleCodeKeyPress = (e: any, index: number) => {
-        if (e.nativeEvent.key === "Backspace" && !verificationCode[index] && index > 0) {
-            inputRefs.current[index - 1]?.focus();
-        }
-    };
 
     const handleContinue = async () => {
         Keyboard.dismiss();
@@ -791,7 +771,7 @@ function ForgotPasswordSheet({
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({ 
                             email, 
-                            verificationCode: verificationCode.join(""), 
+                            verificationCode: verificationCode, 
                             newPassword: password 
                         }),
                     });
@@ -875,21 +855,27 @@ function ForgotPasswordSheet({
                                 A code was sent to your email.
                             </Text>
 
-                            <View style={{ flexDirection: 'row', gap: 8 }}>
-                                {verificationCode.map((digit, index) => (
-                                    <TextInput
+                            <CodeField
+                                value={verificationCode}
+                                onChangeText={(text) => setVerificationCode(text.replace(/[^0-9]/g, ''))}
+                                cellCount={6}
+                                rootStyle={{ flexDirection: 'row', gap: 8, justifyContent: 'center' }}
+                                keyboardType="number-pad"
+                                renderCell={({ index, symbol, isFocused }) => (
+                                    <View
                                         key={index}
-                                        ref={(ref) => { inputRefs.current[index] = ref; }}
-                                        style={styles.codeInput}
-                                        value={digit}
-                                        onChangeText={(text) => handleCodeChange(text, index)}
-                                        onKeyPress={(e) => handleCodeKeyPress(e, index)}
-                                        keyboardType="number-pad"
-                                        maxLength={1}
-                                        selectionColor={Colors.light.amber}
-                                    />
-                                ))}
-                            </View>
+                                        style={[
+                                            styles.codeInput,
+                                            isFocused && { borderColor: Colors.light.amber },
+                                            { justifyContent: 'center', alignItems: 'center' }
+                                        ]}
+                                    >
+                                        <Text style={{ fontSize: 24 }}>
+                                            {symbol || (isFocused ? <Cursor /> : null)}
+                                        </Text>
+                                    </View>
+                                )}
+                            />
                             {errors.verificationCode && (
                                 <Text style={[styles.errorText, { marginTop: 16, textAlign: 'center' }]}>{errors.verificationCode}</Text>
                             )}
