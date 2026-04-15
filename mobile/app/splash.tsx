@@ -21,6 +21,7 @@ import {
   CodeField,
   Cursor,
 } from 'react-native-confirmation-code-field';
+import { usePushNotifications } from '@/hooks/usePushNotifications';
 
 const { width, height } = Dimensions.get("window");
 const SHEET_HEIGHT = height * 0.65;
@@ -129,6 +130,7 @@ function SignUpSheet({
     const [confirmPassword, setConfirmPassword] = useState("");
     const [verificationCode, setVerificationCode] = useState("");
     const [errors, setErrors] = useState<{ [key: string]: string }>({});
+    const { expoPushToken } = usePushNotifications();
 
     useEffect(() => {
         if (!isOpen) {
@@ -250,6 +252,7 @@ function SignUpSheet({
                             university: "Lehigh University",
                             graduationYear: parseInt(gradYear, 10) || 2028,
                             phoneNumber: phoneNumber.replace(/\D/g, ""),
+                            expoPushToken: expoPushToken?.data,
                         }),
                     });
                     if (!res.ok) {

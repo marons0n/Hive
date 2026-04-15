@@ -17,8 +17,7 @@ import { ThemedText } from '@/components/themed-text';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useThemeColor } from '@/hooks/use-theme-color';
 import { Colors } from '@/constants/theme';
-
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ? `${process.env.EXPO_PUBLIC_API_URL}/api/v1` : 'http://localhost:8080/api/v1';
+import api from '@/lib/api';
 
 export default function SearchScreen() {
     const [searchQuery, setSearchQuery] = useState('');
@@ -35,7 +34,7 @@ export default function SearchScreen() {
     const fetchListings = async (query = '') => {
         try {
             setLoading(true);
-            const res = await fetch(`${API_BASE_URL}/listings?search=${encodeURIComponent(query)}`);
+            const res = await api.get(`/listings?search=${encodeURIComponent(query)}`);
             const data = await res.json();
             if (data?.content) {
                 setListings(data.content);

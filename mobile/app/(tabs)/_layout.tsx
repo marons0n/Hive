@@ -18,7 +18,7 @@ export default function TabLayout() {
     refreshUser().finally(() => setInitialCheckDone(true));
   }, []);
 
-  if (!initialCheckDone || loading) {
+  if (!initialCheckDone) {
     return (
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
         <ActivityIndicator size="large" color="#F4B400" />

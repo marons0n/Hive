@@ -24,8 +24,7 @@ import { AnimatedHiveLogo } from '@/components/ui/AnimatedHiveLogo';
 const { width } = Dimensions.get('window');
 
 import { useEffect } from 'react';
-
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ? `${process.env.EXPO_PUBLIC_API_URL}/api/v1` : 'http://localhost:8080/api/v1';
+import api from '@/lib/api';
 
 export default function HomeScreen() {
   const colorScheme = useColorScheme();
@@ -43,12 +42,12 @@ export default function HomeScreen() {
   const fetchHomeData = async () => {
     try {
       // Fetch Categories
-      const catRes = await fetch(`${API_BASE_URL}/categories`);
+      const catRes = await api.get('/categories');
       const catData = await catRes.json();
       if (catData?.categories) setCategories(catData.categories);
 
       // Fetch Recently Viewed
-      const rvRes = await fetch(`${API_BASE_URL}/listings/recently-viewed`);
+      const rvRes = await api.get('/listings/recently-viewed');
       const rvData = await rvRes.json();
       if (rvData?.listings) setRecentlyViewed(rvData.listings);
 
@@ -59,11 +58,8 @@ export default function HomeScreen() {
 
   const fetchForYouListings = async (categoryId: string | null) => {
     try {
-      let url = `${API_BASE_URL}/listings?size=10`;
-      if (categoryId) {
-        url += `&categoryIds=${categoryId}`;
-      }
-      const forYouRes = await fetch(url);
+      const query = categoryId ? `/listings?size=10&categoryIds=${categoryId}` : '/listings?size=10';
+      const forYouRes = await api.get(query);
       const forYouData = await forYouRes.json();
       if (forYouData?.content) setForYouItems(forYouData.content);
     } catch (err) {
@@ -73,7 +69,9 @@ export default function HomeScreen() {
 
   useEffect(() => {
     const loadInitialData = async () => {
-      setLoading(true);
+      if (categories.length === 0 && forYouItems.length === 0) {
+        setLoading(true);
+      }
       await fetchHomeData();
       await fetchForYouListings(activeCategory);
       setLoading(false);

@@ -13,22 +13,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Colors } from '@/constants/theme';
 import { useUser } from '@/contexts/UserContext';
+import api, { API_ORIGIN } from '@/lib/api';
 
 const { width } = Dimensions.get('window');
 
-const DEFAULT_API_BASE_URL =
-    typeof window !== 'undefined' && (window as any)?.location?.origin
-        ? (window as any).location.origin
-        : 'http://localhost:8080';
-
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || DEFAULT_API_BASE_URL;
-
 const normalizeImageUrl = (url: string | undefined) => {
     if (!url) return undefined;
-    const baseUrl = process.env.EXPO_PUBLIC_API_URL || DEFAULT_API_BASE_URL;
     return url
-        .replace('http://localhost:8080', baseUrl)
-        .replace('http://127.0.0.1:8080', baseUrl);
+        .replace('http://localhost:8080', API_ORIGIN)
+        .replace('http://127.0.0.1:8080', API_ORIGIN);
 };
 
 type Listing = {
@@ -51,17 +44,16 @@ export default function SellingScreen() {
 
     const fetchMyListings = useCallback(async () => {
         try {
-            setLoading(true);
+            if (activeListings.length === 0 && inactiveListings.length === 0) {
+                setLoading(true);
+            }
 
             if (!userId) {
                 await refreshUser();
                 return;
             }
 
-            const res = await fetch(
-                `${API_BASE_URL}/api/v1/listings?userId=${encodeURIComponent(String(userId))}&size=50`,
-                { credentials: 'include' }
-            );
+            const res = await api.get(`/listings?userId=${encodeURIComponent(String(userId))}&size=50`);
 
             if (!res.ok) {
                 console.log('Failed to fetch my listings', await res.text());
