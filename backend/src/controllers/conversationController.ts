@@ -1,22 +1,8 @@
 import { Request, Response } from 'express';
 import prisma from '../utils/prisma';
-
-const requireAuth = (req: Request): number | null => {
-  const userId = req.session?.userId;
-  return userId ? userId : null;
-};
-
-const parsePageSize = (req: Request, defaults: { page: number; size: number }) => {
-  const pageRaw = req.query.page;
-  const sizeRaw = req.query.size;
-  const page = pageRaw === undefined ? defaults.page : Number(pageRaw);
-  const size = sizeRaw === undefined ? defaults.size : Number(sizeRaw);
-
-  if (!Number.isInteger(page) || page < 0) return { ok: false as const, error: 'Invalid page' };
-  if (!Number.isInteger(size) || size <= 0 || size > 200) return { ok: false as const, error: 'Invalid size' };
-
-  return { ok: true as const, page, size };
-};
+import { requireAuth } from '../utils/auth';
+import { parsePageSize } from '../utils/parseUtils';
+import { sendPushNotification } from '../services/pushNotificationService';
 
 const sortedPair = (a: number, b: number) => {
   return a < b ? { userAId: a, userBId: b } : { userAId: b, userBId: a };
@@ -248,6 +234,11 @@ export const sendConversationMessage = async (req: Request, res: Response) => {
 
     const recipientId = conversation.userAId === currentUserId ? conversation.userBId : conversation.userAId;
 
+    const [sender, recipient] = await Promise.all([
+      prisma.user.findUnique({ where: { id: currentUserId }, select: { firstName: true } }),
+      prisma.user.findUnique({ where: { id: recipientId }, select: { expoPushToken: true } })
+    ]);
+
     const created = await prisma.$transaction(async (tx) => {
       const msg = await tx.message.create({
         data: {
@@ -261,6 +252,14 @@ export const sendConversationMessage = async (req: Request, res: Response) => {
       await tx.conversation.update({ where: { id: conversation.id }, data: { updatedAt: new Date() } });
       return msg;
     });
+
+    if (recipient?.expoPushToken && sender) {
+      sendPushNotification(recipient.expoPushToken, {
+        title: `New Message from ${sender.firstName}`,
+        body: content,
+        data: { url: `/chat/${conversation.id}` }
+      });
+    }
 
     return res.status(201).json({
       id: created.id,

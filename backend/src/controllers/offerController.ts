@@ -1,10 +1,7 @@
 import { Request, Response } from 'express';
 import prisma from '../utils/prisma';
-
-const requireAuth = (req: Request): number | null => {
-  const userId = req.session?.userId;
-  return userId ? userId : null;
-};
+import { requireAuth } from '../utils/auth';
+import { sendPushNotification } from '../services/pushNotificationService';
 
 export const createOffer = async (req: Request, res: Response) => {
   try {
@@ -67,6 +64,19 @@ export const createOffer = async (req: Request, res: Response) => {
         offerId: offer.id
       }
     });
+
+    const [sender, recipient] = await Promise.all([
+      prisma.user.findUnique({ where: { id: currentUserId }, select: { firstName: true } }),
+      prisma.user.findUnique({ where: { id: sellerId }, select: { expoPushToken: true } })
+    ]);
+
+    if (recipient?.expoPushToken && sender) {
+      sendPushNotification(recipient.expoPushToken, {
+        title: `New Offer from ${sender.firstName}`,
+        body: message,
+        data: { url: `/chat/${conversation.id}` }
+      });
+    }
 
     return res.status(201).json(offer);
   } catch (error) {
@@ -137,6 +147,20 @@ export const respondToOffer = async (req: Request, res: Response) => {
                 offerId: offer.id
             }
         });
+
+        const recipientId = currentUserId === offer.sellerId ? offer.buyerId : offer.sellerId;
+        const [sender, recipient] = await Promise.all([
+            prisma.user.findUnique({ where: { id: currentUserId }, select: { firstName: true } }),
+            prisma.user.findUnique({ where: { id: recipientId }, select: { expoPushToken: true } })
+        ]);
+
+        if (recipient?.expoPushToken && sender) {
+            sendPushNotification(recipient.expoPushToken, {
+                title: 'Offer Update',
+                body: `${sender.firstName} responded: ${newMessageContent}`,
+                data: { url: `/chat/${conversation.id}` }
+            });
+        }
     }
 
     return res.status(200).json(updatedOffer);
