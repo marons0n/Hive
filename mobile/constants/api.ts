@@ -5,16 +5,22 @@ function normalizeOrigin(origin: string): string {
 }
 
 export function getApiOrigin(): string {
-  const envOrigin = process.env.EXPO_PUBLIC_API_URL;
-  if (envOrigin && envOrigin.trim().length > 0) return normalizeOrigin(envOrigin.trim());
-
   if (Platform.OS === 'web') {
+    const webEnvOrigin = process.env.EXPO_PUBLIC_WEB_API_URL;
+    if (webEnvOrigin && webEnvOrigin.trim().length > 0) return normalizeOrigin(webEnvOrigin.trim());
+
+    const envOrigin = process.env.EXPO_PUBLIC_API_URL;
+    if (envOrigin && envOrigin.trim().length > 0) return normalizeOrigin(envOrigin.trim());
+
     const webOrigin =
       typeof window !== 'undefined' && window.location?.origin
         ? window.location.origin
         : '';
     if (webOrigin) return normalizeOrigin(webOrigin);
   }
+
+  const envOrigin = process.env.EXPO_PUBLIC_API_URL;
+  if (envOrigin && envOrigin.trim().length > 0) return normalizeOrigin(envOrigin.trim());
 
   return 'http://localhost:8080';
 }
