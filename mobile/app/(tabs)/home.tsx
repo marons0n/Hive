@@ -20,12 +20,11 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useThemeColor } from '@/hooks/use-theme-color';
 import { Colors } from '@/constants/theme';
 import { AnimatedHiveLogo } from '@/components/ui/AnimatedHiveLogo';
+import { API_V1_BASE_URL } from '@/constants/api';
 
 const { width } = Dimensions.get('window');
 
 import { useEffect } from 'react';
-
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ? `${process.env.EXPO_PUBLIC_API_URL}/api/v1` : 'http://localhost:8080/api/v1';
 
 export default function HomeScreen() {
   const colorScheme = useColorScheme();
@@ -43,12 +42,12 @@ export default function HomeScreen() {
   const fetchHomeData = async () => {
     try {
       // Fetch Categories
-      const catRes = await fetch(`${API_BASE_URL}/categories`);
+      const catRes = await fetch(`${API_V1_BASE_URL}/categories`);
       const catData = await catRes.json();
       if (catData?.categories) setCategories(catData.categories);
 
       // Fetch Recently Viewed
-      const rvRes = await fetch(`${API_BASE_URL}/listings/recently-viewed`);
+      const rvRes = await fetch(`${API_V1_BASE_URL}/listings/recently-viewed`);
       const rvData = await rvRes.json();
       if (rvData?.listings) setRecentlyViewed(rvData.listings);
 
@@ -59,7 +58,7 @@ export default function HomeScreen() {
 
   const fetchForYouListings = async (categoryId: string | null) => {
     try {
-      let url = `${API_BASE_URL}/listings?size=10`;
+      let url = `${API_V1_BASE_URL}/listings?size=10`;
       if (categoryId) {
         url += `&categoryIds=${categoryId}`;
       }

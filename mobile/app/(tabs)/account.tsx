@@ -6,6 +6,7 @@ import * as SecureStore from 'expo-secure-store';
 import { useRouter } from 'expo-router';
 import { useUser } from '../../contexts/UserContext';
 import { Colors } from '@/constants/theme';
+import { API_ORIGIN } from '@/constants/api';
 
 export default function AccountScreen() {
     const router = useRouter();
@@ -50,8 +51,7 @@ export default function AccountScreen() {
                         hasBottomBorder={false}
                         onPress={async () => {
                             try {
-                                const API_URL = process.env.EXPO_PUBLIC_API_URL || "http://localhost:8080";
-                                await fetch(`${API_URL}/api/v1/auth/logout`, { method: "POST" });
+                                await fetch(`${API_ORIGIN}/api/v1/auth/logout`, { method: "POST" });
                             } catch (e) { }
                             await SecureStore.deleteItemAsync("userSession");
                             router.replace("/splash");

@@ -1,12 +1,6 @@
 import React, { createContext, useState, useEffect, useContext, useCallback } from 'react';
 import * as SecureStore from 'expo-secure-store';
-
-const DEFAULT_API_BASE_URL =
-    typeof window !== 'undefined' && (window as any)?.location?.origin
-        ? (window as any).location.origin
-        : 'http://localhost:8080';
-
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || DEFAULT_API_BASE_URL;
+import { API_ORIGIN } from '@/constants/api';
 
 type User = {
     firstName?: string;
@@ -44,7 +38,7 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
     const refreshUser = useCallback(async () => {
         try {
             setLoading(true);
-            const res = await fetch(`${API_BASE_URL}/api/v1/users/me`, { credentials: 'include' });
+            const res = await fetch(`${API_ORIGIN}/api/v1/users/me`, { credentials: 'include' });
             if (res.ok) {
                 const data = await res.json();
                 if (data.user) {

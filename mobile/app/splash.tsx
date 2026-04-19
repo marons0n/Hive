@@ -21,6 +21,7 @@ import {
   CodeField,
   Cursor,
 } from 'react-native-confirmation-code-field';
+import { API_ORIGIN } from "@/constants/api";
 
 const { width, height } = Dimensions.get("window");
 const SHEET_HEIGHT = height * 0.65;
@@ -213,9 +214,7 @@ function SignUpSheet({
             if (step === 2) {
                 // Check if email already exists before moving to step 3
                 try {
-                    const API_URL =
-                        process.env.EXPO_PUBLIC_API_URL || "http://localhost:8080";
-                    const res = await fetch(`${API_URL}/api/v1/auth/check-email`, {
+                    const res = await fetch(`${API_ORIGIN}/api/v1/auth/check-email`, {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({ email }),
@@ -237,9 +236,7 @@ function SignUpSheet({
                 setStep(step + 1);
             } else if (step === 4) {
                 try {
-                    const API_URL =
-                        process.env.EXPO_PUBLIC_API_URL || "http://localhost:8080";
-                    const res = await fetch(`${API_URL}/api/v1/auth/register`, {
+                    const res = await fetch(`${API_ORIGIN}/api/v1/auth/register`, {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({
@@ -263,9 +260,7 @@ function SignUpSheet({
                 }
             } else if (step === 5) {
                 try {
-                    const API_URL =
-                        process.env.EXPO_PUBLIC_API_URL || "http://localhost:8080";
-                    const res = await fetch(`${API_URL}/api/v1/auth/verify-email`, {
+                    const res = await fetch(`${API_ORIGIN}/api/v1/auth/verify-email`, {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({
@@ -281,7 +276,7 @@ function SignUpSheet({
                     }
 
                     // Autologin after verification
-                    const loginRes = await fetch(`${API_URL}/api/v1/auth/login`, {
+                    const loginRes = await fetch(`${API_ORIGIN}/api/v1/auth/login`, {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({ email, password }),
@@ -595,9 +590,7 @@ function LoginSheet({
 
         setIsLoading(true);
         try {
-            const API_URL =
-                process.env.EXPO_PUBLIC_API_URL || "http://localhost:8080";
-            const res = await fetch(`${API_URL}/api/v1/auth/login`, {
+            const res = await fetch(`${API_ORIGIN}/api/v1/auth/login`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ email, password }),
@@ -743,7 +736,7 @@ function ForgotPasswordSheet({
     const handleContinue = async () => {
         Keyboard.dismiss();
         if (validateStep(step)) {
-            const API_URL = process.env.EXPO_PUBLIC_API_URL || "http://localhost:8080";
+            const API_URL = API_ORIGIN;
             
             if (step === 1) {
                 try {
