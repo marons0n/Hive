@@ -66,6 +66,9 @@ export const register = async (req: Request, res: Response) => {
             if (emailError?.message === 'RateLimitExceeded') {
                 return res.status(429).json({ error: 'Please wait a minute before requesting another email.' });
             }
+            if (emailError?.code === 'EAUTH' || emailError?.code === 'EMAIL_NOT_CONFIGURED' || emailError?.message === 'EmailServiceNotConfigured') {
+                return res.status(500).json({ error: 'Email service is misconfigured. Please contact support.' });
+            }
             return res.status(500).json({ error: 'Failed to send verification email' });
         }
 
@@ -187,6 +190,9 @@ export const forgotPassword = async (req: Request, res: Response) => {
             console.error('[FORGOT-PASSWORD] Failed to send email:', emailError);
             if (emailError?.message === 'RateLimitExceeded') {
                 return res.status(429).json({ error: 'Please wait a minute before requesting another email.' });
+            }
+            if (emailError?.code === 'EAUTH' || emailError?.code === 'EMAIL_NOT_CONFIGURED' || emailError?.message === 'EmailServiceNotConfigured') {
+                return res.status(500).json({ error: 'Email service is misconfigured. Please contact support.' });
             }
             return res.status(500).json({ error: 'Failed to send password reset email' });
         }
