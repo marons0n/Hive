@@ -1,13 +1,13 @@
 import { Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
-import * as SecureStore from 'expo-secure-store';
 import { View, ActivityIndicator } from 'react-native';
+import { sessionStorage } from '@/utils/sessionStorage';
 
 export default function Index() {
     const [status, setStatus] = useState<"loading" | "auth" | "unauth">("loading");
 
     useEffect(() => {
-        SecureStore.getItemAsync("userSession")
+        sessionStorage.getItem("userSession")
             .then((session) => {
                 setStatus(session ? "auth" : "unauth");
             })

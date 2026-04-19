@@ -16,7 +16,7 @@ import {
 import { Colors } from "@/constants/theme";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import * as SecureStore from 'expo-secure-store';
+import { sessionStorage } from '@/utils/sessionStorage';
 import {
   CodeField,
   Cursor,
@@ -284,7 +284,7 @@ function SignUpSheet({
 
                     if (loginRes.ok) {
                         const loginData = await loginRes.json();
-                        await SecureStore.setItemAsync("userSession", JSON.stringify(loginData));
+                        await sessionStorage.setItem("userSession", JSON.stringify(loginData));
                     }
 
                     setStep(6);
@@ -601,7 +601,7 @@ function LoginSheet({
                 setError(data.error || "Login failed");
             } else {
                 const data = await res.json();
-                await SecureStore.setItemAsync("userSession", JSON.stringify(data));
+                await sessionStorage.setItem("userSession", JSON.stringify(data));
                 router.replace("/(tabs)/home");
             }
         } catch (err) {

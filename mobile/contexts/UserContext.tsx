@@ -1,6 +1,6 @@
 import React, { createContext, useState, useEffect, useContext, useCallback } from 'react';
-import * as SecureStore from 'expo-secure-store';
 import { API_ORIGIN } from '@/constants/api';
+import { sessionStorage } from '@/utils/sessionStorage';
 
 type User = {
     firstName?: string;
@@ -47,12 +47,12 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
             } else {
                 console.log('Failed to fetch user', await res.text());
                 setUser(null);
-                await SecureStore.deleteItemAsync("userSession");
+                await sessionStorage.deleteItem("userSession");
             }
         } catch (error) {
             console.log('Error fetching user context:', error);
             setUser(null);
-            await SecureStore.deleteItemAsync("userSession");
+            await sessionStorage.deleteItem("userSession");
         } finally {
             setLoading(false);
         }

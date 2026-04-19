@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, View, Text, TouchableOpacity, SafeAreaView, Platform, Image, ActivityIndicator } from 'react-native';
 import { IconSymbol } from '@/components/ui/icon-symbol';
-import * as SecureStore from 'expo-secure-store';
+import { sessionStorage } from '@/utils/sessionStorage';
 
 import { useRouter } from 'expo-router';
 import { useUser } from '../../contexts/UserContext';
@@ -53,7 +53,7 @@ export default function AccountScreen() {
                             try {
                                 await fetch(`${API_ORIGIN}/api/v1/auth/logout`, { method: "POST" });
                             } catch (e) { }
-                            await SecureStore.deleteItemAsync("userSession");
+                            await sessionStorage.deleteItem("userSession");
                             router.replace("/splash");
                         }}
                     />
