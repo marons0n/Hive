@@ -39,3 +39,6 @@ prisma/*.db-journal
 
 # local curl cookie jars
 cookies.txt
+
+# runtime uploads
+uploads/

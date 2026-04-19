@@ -33,7 +33,7 @@ const API_BASE_URL = `${API_ORIGIN}/api/v1`;
 
 const normalizeImageUrl = (url: string | null) => {
     if (!url) return null;
-    const baseUrl = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080';
+    const baseUrl = API_ORIGIN;
     return url
         .replace('http://localhost:8080', baseUrl)
         .replace('http://127.0.0.1:8080', baseUrl);

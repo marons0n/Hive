@@ -4,6 +4,7 @@ import { Stack, useRouter } from 'expo-router';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import * as ImagePicker from 'expo-image-picker';
 import { Colors } from '@/constants/theme';
+import { API_ORIGIN } from '@/constants/api';
 
 export default function CreateProductScreen() {
     const router = useRouter();
@@ -22,7 +23,7 @@ export default function CreateProductScreen() {
 
         try {
             setIsSubmitting(true);
-            const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080';
+            const apiUrl = API_ORIGIN;
             
             // 1. Create the listing
             const createRes = await fetch(`${apiUrl}/api/v1/listings`, {

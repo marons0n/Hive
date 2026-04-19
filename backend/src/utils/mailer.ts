@@ -20,9 +20,17 @@ const transporter = nodemailer.createTransport({
     },
 });
 
+function assertEmailConfig() {
+    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+        const err = new Error('EmailServiceNotConfigured');
+        (err as any).code = 'EMAIL_NOT_CONFIGURED';
+        throw err;
+    }
+}
+
 export const sendVerificationEmail = async (to: string, code: string) => {
     checkRateLimit(to);
-    console.log("HIT!")
+    assertEmailConfig();
     if (process.env.NODE_ENV === 'test') {
         console.log(`[TEST MODE] Mock email sent to ${to} with code ${code}`);
         return;
@@ -91,7 +99,7 @@ export const sendVerificationEmail = async (to: string, code: string) => {
 
 export const sendPasswordResetEmail = async (to: string, code: string) => {
     checkRateLimit(to);
-    console.log("HIT Password Reset Email!")
+    assertEmailConfig();
     if (process.env.NODE_ENV === 'test') {
         console.log(`[TEST MODE] Mock password reset email sent to ${to} with code ${code}`);
         return;

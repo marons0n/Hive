@@ -5,8 +5,9 @@ import { Stack, useRouter } from 'expo-router';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Colors } from '@/constants/theme';
 import { ThemedText } from '@/components/themed-text';
+import { API_ORIGIN } from '@/constants/api';
 
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080';
+const API_BASE_URL = API_ORIGIN;
 
 const normalizeImageUrl = (url: string | null) => {
     if (!url) return undefined;

@@ -5,10 +5,11 @@ import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Colors } from '@/constants/theme';
+import { API_ORIGIN } from '@/constants/api';
 
 import { useUser } from '../../contexts/UserContext';
 
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080';
+const API_BASE_URL = API_ORIGIN;
 
 export default function AccountDetailScreen() {
     const router = useRouter();

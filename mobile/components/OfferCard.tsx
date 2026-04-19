@@ -4,8 +4,9 @@ import { ThemedText } from './themed-text';
 import { Colors } from '@/constants/theme';
 import { useUser } from '../contexts/UserContext';
 import { IconSymbol } from './ui/icon-symbol';
+import { API_ORIGIN } from '@/constants/api';
 
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080';
+const API_BASE_URL = API_ORIGIN;
 
 type OfferCardProps = {
   offerId: number | null;
