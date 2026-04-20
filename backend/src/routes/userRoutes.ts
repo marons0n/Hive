@@ -6,6 +6,7 @@ const router = express.Router();
 
 router.get('/me', userController.getMe);
 router.put('/me', userController.updateMe);
+router.patch('/me', userController.updateMe);
 router.delete('/me', userController.deleteMe);
 
 // Favorites (alias routes under /users/:userId)
