@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
     StyleSheet,
     TextInput,
@@ -23,6 +23,9 @@ export default function SearchScreen() {
     const [searchQuery, setSearchQuery] = useState('');
     const [listings, setListings] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
+
+    const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const abortControllerRef = useRef<AbortController | null>(null);
     
     const colorScheme = useColorScheme();
     const router = useRouter();
@@ -33,15 +36,26 @@ export default function SearchScreen() {
 
     const fetchListings = async (query = '') => {
         try {
+            abortControllerRef.current?.abort();
+            const controller = new AbortController();
+            abortControllerRef.current = controller;
+
             setLoading(true);
-            const res = await fetch(`${API_V1_BASE_URL}/listings?search=${encodeURIComponent(query)}`);
+            const res = await fetch(`${API_V1_BASE_URL}/listings?search=${encodeURIComponent(query)}`, {
+                credentials: 'include',
+                signal: controller.signal,
+            });
             const data = await res.json();
-            if (data?.content) {
-                setListings(data.content);
-            } else {
-                setListings([]);
-            }
+
+            const content = Array.isArray(data?.content) ? data.content : [];
+            const q = String(query ?? '').trim().toLowerCase();
+            const filtered = q
+                ? content.filter((item: any) => String(item?.title ?? '').toLowerCase().startsWith(q))
+                : content;
+
+            setListings(filtered);
         } catch (error) {
+            if (error?.name === 'AbortError') return;
             console.error('Error fetching listings:', error);
         } finally {
             setLoading(false);
@@ -49,8 +63,19 @@ export default function SearchScreen() {
     };
 
     useEffect(() => {
-        fetchListings('');
-    }, []);
+        if (debounceTimerRef.current) {
+            clearTimeout(debounceTimerRef.current);
+        }
+
+        // Debounce so results update while typing without spamming the API.
+        debounceTimerRef.current = setTimeout(() => {
+            fetchListings(searchQuery);
+        }, 250);
+
+        return () => {
+            if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+        };
+    }, [searchQuery]);
 
     const handleSearch = () => {
         Keyboard.dismiss();
@@ -59,7 +84,6 @@ export default function SearchScreen() {
 
     const handleClear = () => {
         setSearchQuery('');
-        fetchListings('');
     };
 
     const renderListingItem = ({ item }: { item: any }) => (
