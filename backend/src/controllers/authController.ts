@@ -307,20 +307,37 @@ export const login = async (req: Request, res: Response) => {
             data: { lastLogin: new Date() },
         });
 
-        // Set session
-        if (req.session) {
-            (req.session as any).userId = user.id;
+        if (!req.session) {
+            return res.status(500).json({ error: 'Session middleware not available' });
         }
 
-        return res.status(200).json({
-            sessionId: req.sessionID,
-            user: {
-                id: user.id,
-                email: user.email,
-                firstName: user.firstName,
-                lastName: user.lastName,
-                profilePicture: user.profilePictureUrl,
-            },
+        // Regenerate + explicitly save before responding so the cookie/session
+        // is persisted before the frontend immediately calls /users/me.
+        req.session.regenerate((regenErr) => {
+            if (regenErr) {
+                console.error('Session regenerate error:', regenErr);
+                return res.status(500).json({ error: 'Internal server error' });
+            }
+
+            (req.session as any).userId = user.id;
+
+            req.session.save((saveErr) => {
+                if (saveErr) {
+                    console.error('Session save error:', saveErr);
+                    return res.status(500).json({ error: 'Internal server error' });
+                }
+
+                return res.status(200).json({
+                    sessionId: req.sessionID,
+                    user: {
+                        id: user.id,
+                        email: user.email,
+                        firstName: user.firstName,
+                        lastName: user.lastName,
+                        profilePicture: user.profilePictureUrl,
+                    },
+                });
+            });
         });
     } catch (error) {
         console.error('Login error:', error);

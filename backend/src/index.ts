@@ -32,10 +32,31 @@ const PgSession = connectPgSimple(session);
 
 // Middleware
 app.use(express.json());
-app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:8081',
-  credentials: true,
-}));
+const explicitAllowedOrigins = (process.env.FRONTEND_URL ?? '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+
+const isDev = process.env.NODE_ENV !== 'production';
+const isAllowedDevOrigin = (origin: string): boolean => {
+  // Allow Expo web dev server on localhost/127.0.0.1 (any port)
+  // and common private LAN hosts when using --host lan.
+  return /^https?:\/\/(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:\d+)?$/.test(
+    origin
+  );
+};
+
+app.use(
+  cors({
+    origin: (origin, cb) => {
+      if (!origin) return cb(null, true);
+      if (explicitAllowedOrigins.includes(origin)) return cb(null, true);
+      if (isDev && isAllowedDevOrigin(origin)) return cb(null, true);
+      return cb(null, false);
+    },
+    credentials: true,
+  })
+);
 
 // Session Configuration
 app.use(session({

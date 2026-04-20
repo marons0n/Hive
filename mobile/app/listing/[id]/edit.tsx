@@ -17,14 +17,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Colors } from '@/constants/theme';
 import { Typography } from '@/constants/typography';
 import { IconSymbol } from '@/components/ui/icon-symbol';
-
-const DEFAULT_API_ORIGIN =
-  typeof window !== 'undefined' && (window as any)?.location?.origin
-    ? (window as any).location.origin
-    : 'http://localhost:8080';
-
-const API_ORIGIN = process.env.EXPO_PUBLIC_API_URL || DEFAULT_API_ORIGIN;
-const API_BASE_URL = `${API_ORIGIN}/api/v1`;
+import { API_V1_BASE_URL } from '@/constants/api';
 
 const TITLE_MAX = 100;
 const DESCRIPTION_MAX = 500;
@@ -77,8 +70,8 @@ export default function EditListingScreen() {
         setLoading(true);
 
         const [listingRes, catsRes] = await Promise.all([
-          fetch(`${API_BASE_URL}/listings/${listingId}`, { credentials: 'include' }),
-          fetch(`${API_BASE_URL}/categories`),
+          fetch(`${API_V1_BASE_URL}/listings/${listingId}`, { credentials: 'include' }),
+          fetch(`${API_V1_BASE_URL}/categories`, { credentials: 'include' }),
         ]);
 
         if (!listingRes.ok) {
@@ -139,7 +132,7 @@ export default function EditListingScreen() {
     try {
       setSaving(true);
 
-      const res = await fetch(`${API_BASE_URL}/listings/${listingId}`, {
+      const res = await fetch(`${API_V1_BASE_URL}/listings/${listingId}`, {
         method: 'PUT',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },

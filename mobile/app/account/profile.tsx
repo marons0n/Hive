@@ -43,7 +43,7 @@ export default function AccountDetailScreen() {
         try {
             setLoading(true);
             const endpoint = isMe ? `${API_BASE_URL}/api/v1/users/me` : `${API_BASE_URL}/api/v1/users/${targetUserId}`;
-            const res = await fetch(endpoint);
+            const res = await fetch(endpoint, { credentials: 'include' });
             if (res.ok) {
                 const data = await res.json();
                 const fetchedUser = isMe ? data.user : data;
@@ -70,6 +70,7 @@ export default function AccountDetailScreen() {
         try {
             const res = await fetch(`${API_BASE_URL}/api/v1/users/me`, {
                 method: 'PUT',
+                credentials: 'include',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     bio,
@@ -98,6 +99,7 @@ export default function AccountDetailScreen() {
             setLoading(true);
             const res = await fetch(`${API_BASE_URL}/api/v1/conversations`, {
                 method: 'POST',
+                credentials: 'include',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ otherUserId: Number(targetUserId) }),
             });
