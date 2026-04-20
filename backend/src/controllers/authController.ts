@@ -11,7 +11,7 @@ export const register = async (req: Request, res: Response) => {
     console.log('register route hit');
     console.log(req.body);
     try {
-        const { email, password, firstName, lastName, university, graduationYear, phoneNumber } = req.body;
+        const { email, password, firstName, lastName, university, graduationYear, phoneNumber, expoPushToken } = req.body;
 
         if (!email || !password || !firstName || !lastName || !university || !graduationYear || !phoneNumber) {
             return res.status(400).json({ error: 'Missing required fields' });
@@ -41,6 +41,7 @@ export const register = async (req: Request, res: Response) => {
                 university,
                 graduationYear,
                 phoneNumber,
+                expoPushToken,
                 verificationCode,
                 expiresAt,
             },
@@ -52,6 +53,7 @@ export const register = async (req: Request, res: Response) => {
                 university,
                 graduationYear,
                 phoneNumber,
+                expoPushToken,
                 verificationCode,
                 expiresAt,
             },
@@ -131,6 +133,7 @@ export const verifyEmail = async (req: Request, res: Response) => {
                 university: pendingUser.university,
                 graduationYear: pendingUser.graduationYear,
                 phoneNumber: pendingUser.phoneNumber,
+                expoPushToken: pendingUser.expoPushToken,
             },
         });
 

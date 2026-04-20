@@ -1,16 +1,10 @@
 import { Request, Response } from 'express';
 import prisma from '../utils/prisma';
-
-const assertAuthenticated = (req: Request): number | null => {
-    // session typing is declared in src/types/express-session.d.ts
-    const userId = req.session?.userId;
-    if (!userId) return null;
-    return userId;
-};
+import { requireAuth } from '../utils/auth';
 
 export const getMe = async (req: Request, res: Response) => {
     try {
-        const userId = assertAuthenticated(req);
+        const userId = requireAuth(req);
         if (!userId) {
             return res.status(401).json({ error: 'Unauthorized' });
         }
@@ -31,6 +25,7 @@ export const getMe = async (req: Request, res: Response) => {
                 totalReviews: true,
                 isActive: true,
                 lastLogin: true,
+                expoPushToken: true,
                 createdAt: true,
                 updatedAt: true,
             },
@@ -49,7 +44,7 @@ export const getMe = async (req: Request, res: Response) => {
 
 export const updateMe = async (req: Request, res: Response) => {
     try {
-        const userId = assertAuthenticated(req);
+        const userId = requireAuth(req);
         if (!userId) {
             return res.status(401).json({ error: 'Unauthorized' });
         }
@@ -63,7 +58,10 @@ export const updateMe = async (req: Request, res: Response) => {
             phoneNumber,
             profilePictureUrl,
             bio,
+            expoPushToken,
         } = req.body ?? {};
+        
+        console.log(`[DEBUG-TOKEN-BACKEND] updateMe called for User ${userId}. expoPushToken in body: ${expoPushToken}`);
 
         const updated = await prisma.user.update({
             where: { id: userId },
@@ -75,6 +73,7 @@ export const updateMe = async (req: Request, res: Response) => {
                 ...(phoneNumber !== undefined ? { phoneNumber } : {}),
                 ...(profilePictureUrl !== undefined ? { profilePictureUrl } : {}),
                 ...(bio !== undefined ? { bio } : {}),
+                ...(expoPushToken !== undefined ? { expoPushToken } : {}),
             },
             select: {
                 id: true,
@@ -90,6 +89,7 @@ export const updateMe = async (req: Request, res: Response) => {
                 totalReviews: true,
                 isActive: true,
                 lastLogin: true,
+                expoPushToken: true,
                 createdAt: true,
                 updatedAt: true,
             },
@@ -108,7 +108,7 @@ export const updateMe = async (req: Request, res: Response) => {
 
 export const deleteMe = async (req: Request, res: Response) => {
     try {
-        const userId = assertAuthenticated(req);
+        const userId = requireAuth(req);
         if (!userId) {
             return res.status(401).json({ error: 'Unauthorized' });
         }

@@ -1,14 +1,9 @@
 import { Request, Response } from 'express';
 import prisma from '../utils/prisma';
-
-const assertAuthenticated = (req: Request): number | null => {
-    const userId = req.session?.userId;
-    if (!userId) return null;
-    return userId;
-};
+import { requireAuth } from '../utils/auth';
 
 const resolveUserId = (req: Request, res: Response): number | null => {
-    const sessionUserId = assertAuthenticated(req);
+    const sessionUserId = requireAuth(req);
     if (!sessionUserId) {
         res.status(401).json({ error: 'Unauthorized' });
         return null;

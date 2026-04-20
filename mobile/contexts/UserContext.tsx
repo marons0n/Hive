@@ -1,6 +1,7 @@
 import React, { createContext, useState, useEffect, useContext, useCallback } from 'react';
-import { API_ORIGIN } from '@/constants/api';
 import { sessionStorage } from '@/utils/sessionStorage';
+import api from '@/lib/api';
+import { usePushNotifications } from '@/hooks/usePushNotifications';
 
 type User = {
     firstName?: string;
@@ -13,6 +14,7 @@ type User = {
     profilePicture?: string;
     rating?: number;
     totalReviews?: number;
+    expoPushToken?: string;
     [key: string]: any;
 };
 
@@ -34,11 +36,13 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
     console.log("User/me endpoint attempted")
     const [user, setUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(true);
+    const [initialCheckDone, setInitialCheckDone] = useState(false);
+    const { expoPushToken } = usePushNotifications();
 
     const refreshUser = useCallback(async () => {
         try {
-            setLoading(true);
-            const res = await fetch(`${API_ORIGIN}/api/v1/users/me`, { credentials: 'include' });
+            if (!user) setLoading(true);
+            const res = await api.get('/users/me');
             if (res.ok) {
                 const data = await res.json();
                 if (data.user) {
@@ -61,6 +65,15 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
     useEffect(() => {
         refreshUser();
     }, [refreshUser]);
+
+    useEffect(() => {
+        if (user && expoPushToken && user.expoPushToken !== expoPushToken.data) {
+            api.patch('/users/me', { expoPushToken: expoPushToken.data }).then(async (res) => {
+                if (!res.ok) console.log('[DEBUG-TOKEN] Error payload:', await res.text());
+                setUser((prev) => prev ? { ...prev, expoPushToken: expoPushToken.data } : null);
+            }).catch((err) => console.error('[DEBUG-TOKEN] Patch error:', err));
+        }
+    }, [user?.id, expoPushToken]);
 
 
 

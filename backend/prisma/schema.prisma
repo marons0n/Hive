@@ -23,6 +23,7 @@ model User {
   phoneNumber       String
   profilePictureUrl String?
   bio               String?
+  expoPushToken     String?
   rating            Decimal   @default(0) @db.Decimal(3, 2)
   totalReviews      Int       @default(0)
   isActive          Boolean   @default(true)
@@ -58,6 +59,7 @@ model PendingUser {
   university        String
   graduationYear    Int
   phoneNumber       String
+  expoPushToken     String?
   verificationCode  String
   expiresAt         DateTime
   createdAt         DateTime @default(now())

@@ -6,9 +6,7 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { ThemedText } from '@/components/themed-text';
 import { Colors } from '@/constants/theme';
 import { IconSymbol } from '@/components/ui/icon-symbol';
-import { API_ORIGIN } from '@/constants/api';
-
-const API_BASE_URL = API_ORIGIN;
+import api from '@/lib/api';
 
 type ConversationInfo = {
   id: number;
@@ -44,9 +42,7 @@ export default function ChatListScreen() {
     if (inFlightRef.current) return;
     inFlightRef.current = true;
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/conversations`, {
-        credentials: 'include',
-      });
+      const res = await api.get('/conversations');
       if (res.ok) {
         const data = await res.json();
         setConversations(data.content || []);
