@@ -19,6 +19,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Colors } from '@/constants/theme';
 import { Typography } from '@/constants/typography';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { API_ORIGIN } from '@/constants/api';
 
 type ListingType = 'ITEM' | 'SERVICE';
 
@@ -52,13 +53,7 @@ export default function CreateListingWizardScreen() {
   useEffect(() => {
     const fetchCategories = async () => {
       try {
-        const defaultApiBaseUrl =
-          typeof window !== 'undefined' && (window as any)?.location?.origin
-            ? (window as any).location.origin
-            : 'http://localhost:8080';
-        const apiUrl = process.env.EXPO_PUBLIC_API_URL || defaultApiBaseUrl;
-
-        const catRes = await fetch(`${apiUrl}/api/v1/categories`);
+        const catRes = await fetch(`${API_ORIGIN}/api/v1/categories`, { credentials: 'include' });
         const catData = await catRes.json();
         if (catData?.categories) setCategories(catData.categories);
       } catch (err) {
@@ -139,12 +134,7 @@ export default function CreateListingWizardScreen() {
 
     try {
       setIsSubmitting(true);
-      const defaultApiBaseUrl =
-        typeof window !== 'undefined' && (window as any)?.location?.origin
-          ? (window as any).location.origin
-          : 'http://localhost:8080';
-
-      const apiUrl = process.env.EXPO_PUBLIC_API_URL || defaultApiBaseUrl;
+      const apiUrl = API_ORIGIN;
 
       const createRes = await fetch(`${apiUrl}/api/v1/listings`, {
         method: 'POST',

@@ -51,7 +51,7 @@ export default function AccountScreen() {
                         hasBottomBorder={false}
                         onPress={async () => {
                             try {
-                                await fetch(`${API_ORIGIN}/api/v1/auth/logout`, { method: "POST" });
+                                await fetch(`${API_ORIGIN}/api/v1/auth/logout`, { method: "POST", credentials: 'include' });
                             } catch (e) { }
                             await sessionStorage.deleteItem("userSession");
                             router.replace("/splash");

@@ -1,4 +1,4 @@
-import { useMemo, useState, useCallback } from 'react';
+import { useMemo, useState, useCallback, useRef } from 'react';
 import { FlatList, StyleSheet, TouchableOpacity, View, ActivityIndicator, RefreshControl, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
@@ -38,9 +38,15 @@ export default function ChatListScreen() {
   const separatorColor = useMemo(() => 'rgba(20, 20, 19, 0.15)', []);
   const secondaryText = useMemo(() => 'rgba(20, 20, 19, 0.6)', []);
 
-  const fetchConversations = async () => {
+  const inFlightRef = useRef(false);
+
+  const fetchConversations = useCallback(async () => {
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/conversations`);
+      const res = await fetch(`${API_BASE_URL}/api/v1/conversations`, {
+        credentials: 'include',
+      });
       if (res.ok) {
         const data = await res.json();
         setConversations(data.content || []);
@@ -52,13 +58,16 @@ export default function ChatListScreen() {
     } finally {
       setLoading(false);
       setRefreshing(false);
+      inFlightRef.current = false;
     }
-  };
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
       fetchConversations();
-    }, [])
+      const intervalId = setInterval(fetchConversations, 3000);
+      return () => clearInterval(intervalId);
+    }, [fetchConversations])
   );
 
   const onRefresh = () => {

@@ -238,6 +238,7 @@ function SignUpSheet({
                 try {
                     const res = await fetch(`${API_ORIGIN}/api/v1/auth/register`, {
                         method: "POST",
+                        credentials: 'include',
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({
                             email,
@@ -262,6 +263,7 @@ function SignUpSheet({
                 try {
                     const res = await fetch(`${API_ORIGIN}/api/v1/auth/verify-email`, {
                         method: "POST",
+                        credentials: 'include',
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({
                             email,
@@ -278,6 +280,7 @@ function SignUpSheet({
                     // Autologin after verification
                     const loginRes = await fetch(`${API_ORIGIN}/api/v1/auth/login`, {
                         method: "POST",
+                        credentials: 'include',
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({ email, password }),
                     });
@@ -592,6 +595,7 @@ function LoginSheet({
         try {
             const res = await fetch(`${API_ORIGIN}/api/v1/auth/login`, {
                 method: "POST",
+                credentials: 'include',
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ email, password }),
             });

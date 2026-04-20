@@ -34,6 +34,7 @@ export default function CreateServiceScreen() {
             // 1. Create the listing
             const createRes = await fetch(`${apiUrl}/api/v1/listings`, {
                 method: 'POST',
+                credentials: 'include',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     title,
@@ -69,6 +70,7 @@ export default function CreateServiceScreen() {
 
                 const uploadRes = await fetch(`${apiUrl}/api/v1/listings/${newListing.id}/images`, {
                     method: 'POST',
+                    credentials: 'include',
                     body: formData,
                 });
 
