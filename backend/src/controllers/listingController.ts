@@ -265,6 +265,18 @@ export const getAllListings = async (req: Request, res: Response) => {
             take: size
         });
 
+        let favoritedListingIds = new Set<number>();
+        if (currentUserId && listings.length > 0) {
+            const userFavorites = await prisma.favorite.findMany({
+                where: {
+                    userId: currentUserId,
+                    listingId: { in: listings.map(l => l.id) }
+                },
+                select: { listingId: true }
+            });
+            favoritedListingIds = new Set(userFavorites.map(f => f.listingId));
+        }
+
         const formattedListings = listings.map(l => ({
             id: l.id,
             userId: l.userId,
@@ -285,7 +297,7 @@ export const getAllListings = async (req: Request, res: Response) => {
             location: "TBD", // Placeholder
             isTradeable: l.isTradable,
             viewsCount: l.viewsCount,
-            isFavorited: false, // Could be resolved per user if session is checked
+            isFavorited: favoritedListingIds.has(l.id),
             createdAt: l.createdAt
         }));
 
@@ -590,6 +602,19 @@ export const getListingDetails = async (req: Request, res: Response) => {
             data: { viewsCount: { increment: 1 } }
         });
 
+        let isFavorited = false;
+        if (req.session?.userId) {
+            const favorite = await prisma.favorite.findFirst({
+                where: {
+                    userId: req.session.userId,
+                    listingId: listing.id
+                }
+            });
+            if (favorite) {
+                isFavorited = true;
+            }
+        }
+
         const formattedListing = {
             id: listing.id,
             userId: listing.userId,
@@ -611,7 +636,7 @@ export const getListingDetails = async (req: Request, res: Response) => {
             isTradeable: listing.isTradable,
             status: listing.status,
             viewsCount: listing.viewsCount + 1, // Reflect latest state
-            isFavorited: false,
+            isFavorited,
             createdAt: listing.createdAt,
             updatedAt: listing.updatedAt
         };
