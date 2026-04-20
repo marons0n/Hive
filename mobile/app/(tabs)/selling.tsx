@@ -13,22 +13,17 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Colors } from '@/constants/theme';
 import { useUser } from '@/contexts/UserContext';
+import { API_ORIGIN } from '@/constants/api';
 
 const { width } = Dimensions.get('window');
 
-const DEFAULT_API_BASE_URL =
-    typeof window !== 'undefined' && (window as any)?.location?.origin
-        ? (window as any).location.origin
-        : 'http://localhost:8080';
-
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || DEFAULT_API_BASE_URL;
+const API_BASE_URL = API_ORIGIN;
 
 const normalizeImageUrl = (url: string | undefined) => {
     if (!url) return undefined;
-    const baseUrl = process.env.EXPO_PUBLIC_API_URL || DEFAULT_API_BASE_URL;
     return url
-        .replace('http://localhost:8080', baseUrl)
-        .replace('http://127.0.0.1:8080', baseUrl);
+    .replace('http://localhost:8080', API_BASE_URL)
+    .replace('http://127.0.0.1:8080', API_BASE_URL);
 };
 
 type Listing = {

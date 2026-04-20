@@ -22,18 +22,11 @@ import { Colors } from '@/constants/theme';
 import { Typography } from '@/constants/typography';
 
 import { useUser } from '../../contexts/UserContext';
-
-const DEFAULT_API_ORIGIN =
-    typeof window !== 'undefined' && (window as any)?.location?.origin
-        ? (window as any).location.origin
-        : 'http://localhost:8080';
-
-const API_ORIGIN = process.env.EXPO_PUBLIC_API_URL || DEFAULT_API_ORIGIN;
-const API_BASE_URL = `${API_ORIGIN}/api/v1`;
+import { API_ORIGIN as APP_API_ORIGIN, API_V1_BASE_URL } from '@/constants/api';
 
 const normalizeImageUrl = (url: string | null) => {
     if (!url) return null;
-    const baseUrl = API_ORIGIN;
+    const baseUrl = APP_API_ORIGIN;
     return url
         .replace('http://localhost:8080', baseUrl)
         .replace('http://127.0.0.1:8080', baseUrl);
@@ -155,7 +148,7 @@ export default function ListingDetailScreen() {
 
         try {
             setOpeningOfferChat(true);
-            const resConv = await fetch(`${API_BASE_URL}/conversations`, {
+            const resConv = await fetch(`${API_V1_BASE_URL}/conversations`, {
                 method: 'POST',
                 credentials: 'include',
                 headers: { 'Content-Type': 'application/json' },
@@ -174,7 +167,7 @@ export default function ListingDetailScreen() {
             const parsedPrice = cleanedVal && !isNaN(Number(cleanedVal)) ? Number(cleanedVal) : undefined;
             const finalPrice = kind === 'BUY' ? (parsedPrice || Number(String(listing.price).replace(/^\$/, ''))) : undefined;
 
-            const offerRes = await fetch(`${API_BASE_URL}/offers`, {
+            const offerRes = await fetch(`${API_V1_BASE_URL}/offers`, {
                 method: 'POST',
                 credentials: 'include',
                 headers: { 'Content-Type': 'application/json' },
@@ -222,7 +215,7 @@ export default function ListingDetailScreen() {
         if (!id) return;
         try {
             setLoading(true);
-            const res = await fetch(`${API_BASE_URL}/listings/${id}`, { credentials: 'include' });
+            const res = await fetch(`${API_V1_BASE_URL}/listings/${id}`, { credentials: 'include' });
             const data = await res.json();
             if (data) setListing(data);
         } catch (err) {
@@ -247,7 +240,7 @@ export default function ListingDetailScreen() {
         try {
             if (newStatus) {
                 // Add to favorites
-                await fetch(`${API_BASE_URL}/favorites`, {
+                await fetch(`${API_V1_BASE_URL}/favorites`, {
                     method: 'POST',
                     credentials: 'include',
                     headers: { 'Content-Type': 'application/json' },
@@ -255,7 +248,7 @@ export default function ListingDetailScreen() {
                 });
             } else {
                 // Remove from favorites
-                await fetch(`${API_BASE_URL}/favorites/${listing.id}`, {
+                await fetch(`${API_V1_BASE_URL}/favorites/${listing.id}`, {
                     method: 'DELETE',
                     credentials: 'include',
                 });
@@ -284,7 +277,7 @@ export default function ListingDetailScreen() {
     const deleteListing = async () => {
         if (!listing?.id) return;
         try {
-            const res = await fetch(`${API_BASE_URL}/listings/${listing.id}`, {
+            const res = await fetch(`${API_V1_BASE_URL}/listings/${listing.id}`, {
                 method: 'DELETE',
                 credentials: 'include',
             });
@@ -320,7 +313,7 @@ export default function ListingDetailScreen() {
 
         try {
             setStartingChat(true);
-            const res = await fetch(`${API_BASE_URL}/conversations`, {
+            const res = await fetch(`${API_V1_BASE_URL}/conversations`, {
                 method: 'POST',
                 credentials: 'include',
                 headers: { 'Content-Type': 'application/json' },

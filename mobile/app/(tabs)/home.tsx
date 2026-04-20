@@ -42,12 +42,12 @@ export default function HomeScreen() {
   const fetchHomeData = async () => {
     try {
       // Fetch Categories
-      const catRes = await fetch(`${API_V1_BASE_URL}/categories`);
+      const catRes = await fetch(`${API_V1_BASE_URL}/categories`, { credentials: 'include' });
       const catData = await catRes.json();
       if (catData?.categories) setCategories(catData.categories);
 
       // Fetch Recently Viewed
-      const rvRes = await fetch(`${API_V1_BASE_URL}/listings/recently-viewed`);
+      const rvRes = await fetch(`${API_V1_BASE_URL}/listings/recently-viewed`, { credentials: 'include' });
       const rvData = await rvRes.json();
       if (rvData?.listings) setRecentlyViewed(rvData.listings);
 
@@ -62,7 +62,7 @@ export default function HomeScreen() {
       if (categoryId) {
         url += `&categoryIds=${categoryId}`;
       }
-      const forYouRes = await fetch(url);
+      const forYouRes = await fetch(url, { credentials: 'include' });
       const forYouData = await forYouRes.json();
       if (forYouData?.content) setForYouItems(forYouData.content);
     } catch (err) {

@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect, useRef } from 'react';
+import { useMemo, useState, useEffect, useRef, useCallback } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -10,20 +10,16 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { ThemedText } from '@/components/themed-text';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Colors } from '@/constants/theme';
 import { useUser } from '../../contexts/UserContext';
 import { OfferCard } from '../../components/OfferCard';
+import { API_ORIGIN } from '@/constants/api';
 
-const DEFAULT_API_ORIGIN =
-  typeof window !== 'undefined' && (window as any)?.location?.origin
-    ? (window as any).location.origin
-    : 'http://localhost:8080';
-
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || DEFAULT_API_ORIGIN;
+const API_BASE_URL = API_ORIGIN;
 
 type MessageInfo = {
   id: number;
@@ -60,30 +56,8 @@ export default function ChatDetailScreen() {
 
   const chatName = typeof params.name === 'string' && params.name.trim() ? params.name : 'Chat';
 
-  useEffect(() => {
+  const fetchMessages = useCallback(async () => {
     if (!conversationId) return;
-    
-    // Initial fetch
-    fetchMessages();
-    markAsRead();
-
-    // 3-second polling interval
-    const intervalId = setInterval(() => {
-      fetchMessages();
-      markAsRead();
-    }, 3000);
-
-    return () => clearInterval(intervalId);
-  }, [conversationId]);
-
-  useEffect(() => {
-    if (typeof params.draft !== 'string') return;
-    const text = params.draft.trim();
-    if (!text) return;
-    setDraft((prev) => (prev.trim() ? prev : text));
-  }, [params.draft]);
-
-  const fetchMessages = async () => {
     try {
       const res = await fetch(`${API_BASE_URL}/api/v1/conversations/${conversationId}/messages`, {
         credentials: 'include',
@@ -99,9 +73,10 @@ export default function ChatDetailScreen() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [conversationId]);
 
-  const markAsRead = async () => {
+  const markAsRead = useCallback(async () => {
+    if (!conversationId) return;
     try {
       await fetch(`${API_BASE_URL}/api/v1/conversations/${conversationId}/mark-read`, {
         method: 'PATCH',
@@ -110,7 +85,31 @@ export default function ChatDetailScreen() {
     } catch (error) {
       console.error('Error marking as read:', error);
     }
-  };
+  }, [conversationId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!conversationId) return;
+
+      setLoading(true);
+      fetchMessages();
+      markAsRead();
+
+      const intervalId = setInterval(() => {
+        fetchMessages();
+        markAsRead();
+      }, 3000);
+
+      return () => clearInterval(intervalId);
+    }, [conversationId, fetchMessages, markAsRead])
+  );
+
+  useEffect(() => {
+    if (typeof params.draft !== 'string') return;
+    const text = params.draft.trim();
+    if (!text) return;
+    setDraft((prev) => (prev.trim() ? prev : text));
+  }, [params.draft]);
 
   const handleSend = async () => {
     if (!draft.trim() || sending) return;

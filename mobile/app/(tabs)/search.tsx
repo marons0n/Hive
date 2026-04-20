@@ -34,7 +34,7 @@ export default function SearchScreen() {
     const fetchListings = async (query = '') => {
         try {
             setLoading(true);
-            const res = await fetch(`${API_V1_BASE_URL}/listings?search=${encodeURIComponent(query)}`);
+            const res = await fetch(`${API_V1_BASE_URL}/listings?search=${encodeURIComponent(query)}`, { credentials: 'include' });
             const data = await res.json();
             if (data?.content) {
                 setListings(data.content);
