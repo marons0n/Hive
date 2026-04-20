@@ -5,6 +5,7 @@
   "scripts": {
     "test": "dotenv -e .env.test -- npx prisma db push --accept-data-loss && dotenv -e .env.test -- jest",
     "test:watch": "dotenv -e .env.test -- jest --watch",
+    "test:push": "dotenv -e .env -- tsx test-notification.ts",
     "dev": "prisma db push && prisma generate && nodemon --exec tsx src/index.ts",
     "build": "npm run prisma:generate && tsc",
     "start": "npm run prisma:deploy && node dist/index.js",
@@ -28,6 +29,7 @@
     "connect-pg-simple": "^10.0.0",
     "cors": "^2.8.6",
     "dotenv": "^17.3.1",
+    "expo-server-sdk": "^6.1.0",
     "express": "^5.2.1",
     "express-session": "^1.19.0",
     "multer": "^2.1.1",

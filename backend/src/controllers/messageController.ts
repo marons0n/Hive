@@ -1,10 +1,6 @@
 import { Request, Response } from 'express';
 import prisma from '../utils/prisma';
-
-const requireAuth = (req: Request): number | null => {
-    const userId = req.session?.userId;
-    return userId ? userId : null;
-};
+import { requireAuth } from '../utils/auth';
 
 export const getUnreadCount = async (req: Request, res: Response) => {
     try {

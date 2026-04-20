@@ -13,17 +13,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Colors } from '@/constants/theme';
 import { useUser } from '@/contexts/UserContext';
+import api from '@/lib/api';
 import { API_ORIGIN } from '@/constants/api';
 
 const { width } = Dimensions.get('window');
 
-const API_BASE_URL = API_ORIGIN;
-
 const normalizeImageUrl = (url: string | undefined) => {
     if (!url) return undefined;
     return url
-    .replace('http://localhost:8080', API_BASE_URL)
-    .replace('http://127.0.0.1:8080', API_BASE_URL);
+        .replace('http://localhost:8080', API_ORIGIN)
+        .replace('http://127.0.0.1:8080', API_ORIGIN);
 };
 
 type Listing = {
@@ -46,17 +45,16 @@ export default function SellingScreen() {
 
     const fetchMyListings = useCallback(async () => {
         try {
-            setLoading(true);
+            if (activeListings.length === 0 && inactiveListings.length === 0) {
+                setLoading(true);
+            }
 
             if (!userId) {
                 await refreshUser();
                 return;
             }
 
-            const res = await fetch(
-                `${API_BASE_URL}/api/v1/listings?userId=${encodeURIComponent(String(userId))}&size=50`,
-                { credentials: 'include' }
-            );
+            const res = await api.get(`/listings?userId=${encodeURIComponent(String(userId))}&size=50`);
 
             if (!res.ok) {
                 console.log('Failed to fetch my listings', await res.text());

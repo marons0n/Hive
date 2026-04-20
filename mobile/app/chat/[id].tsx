@@ -17,9 +17,7 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Colors } from '@/constants/theme';
 import { useUser } from '../../contexts/UserContext';
 import { OfferCard } from '../../components/OfferCard';
-import { API_ORIGIN } from '@/constants/api';
-
-const API_BASE_URL = API_ORIGIN;
+import api from '@/lib/api';
 
 type MessageInfo = {
   id: number;
@@ -59,9 +57,7 @@ export default function ChatDetailScreen() {
   const fetchMessages = useCallback(async () => {
     if (!conversationId) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/conversations/${conversationId}/messages`, {
-        credentials: 'include',
-      });
+      const res = await api.get(`/conversations/${conversationId}/messages`);
       if (res.ok) {
         const data = await res.json();
         setMessages(data.content || []);
@@ -78,10 +74,7 @@ export default function ChatDetailScreen() {
   const markAsRead = useCallback(async () => {
     if (!conversationId) return;
     try {
-      await fetch(`${API_BASE_URL}/api/v1/conversations/${conversationId}/mark-read`, {
-        method: 'PATCH',
-        credentials: 'include',
-      });
+      await api.patch(`/conversations/${conversationId}/mark-read`);
     } catch (error) {
       console.error('Error marking as read:', error);
     }
@@ -116,12 +109,7 @@ export default function ChatDetailScreen() {
     
     setSending(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/conversations/${conversationId}/messages`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content: draft.trim() }),
-      });
+      const res = await api.post(`/conversations/${conversationId}/messages`, { content: draft.trim() });
       if (res.ok) {
         const newMessage = await res.json();
         // Optimistically update or just re-fetch (we'll just append for speed)

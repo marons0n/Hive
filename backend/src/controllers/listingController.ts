@@ -1,45 +1,13 @@
 import { Request, Response } from 'express';
 import { ListingStatus, ListingType } from '@prisma/client';
 import prisma from '../utils/prisma';
+import { requireAuth } from '../utils/auth';
+import { parseBoolean, parseCategoryIds } from '../utils/parseUtils';
 
-const assertAuthenticated = (req: Request): number | null => {
-    const userId = req.session?.userId;
-    if (!userId) return null;
-    return userId;
-};
-
-const parseBoolean = (value: any): boolean | null => {
-    if (value === true || value === false) return value;
-    if (typeof value === 'string') {
-        const v = value.trim().toLowerCase();
-        if (v === 'true') return true;
-        if (v === 'false') return false;
-    }
-    if (typeof value === 'number') {
-        if (value === 1) return true;
-        if (value === 0) return false;
-    }
-    return null;
-};
-
-const parseCategoryIds = (value: any): number[] | null => {
-    if (Array.isArray(value)) {
-        return value.map((v) => Number(v)).filter((n) => Number.isFinite(n));
-    }
-
-    if (typeof value === 'string') {
-        return value
-            .split(',')
-            .map((v) => Number(v.trim()))
-            .filter((n) => Number.isFinite(n));
-    }
-
-    return null;
-};
 
 export const createListing = async (req: Request, res: Response) => {
     try {
-        const userId = assertAuthenticated(req);
+        const userId = requireAuth(req);
         if (!userId) {
             return res.status(401).json({ error: 'Unauthorized' });
         }
@@ -335,7 +303,7 @@ export const getAllListings = async (req: Request, res: Response) => {
 
 export const updateListing = async (req: Request, res: Response) => {
     try {
-        const userId = assertAuthenticated(req);
+        const userId = requireAuth(req);
         if (!userId) {
             return res.status(401).json({ error: 'Unauthorized' });
         }
@@ -493,7 +461,7 @@ export const updateListing = async (req: Request, res: Response) => {
 
 export const deleteListing = async (req: Request, res: Response) => {
     try {
-        const userId = assertAuthenticated(req);
+        const userId = requireAuth(req);
         if (!userId) {
             return res.status(401).json({ error: 'Unauthorized' });
         }
@@ -539,7 +507,7 @@ export const deleteListing = async (req: Request, res: Response) => {
 
 export const changeListingStatus = async (req: Request, res: Response) => {
     try {
-        const userId = assertAuthenticated(req);
+        const userId = requireAuth(req);
         if (!userId) {
             return res.status(401).json({ error: 'Unauthorized' });
         }

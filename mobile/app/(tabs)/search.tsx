@@ -17,7 +17,7 @@ import { ThemedText } from '@/components/themed-text';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useThemeColor } from '@/hooks/use-theme-color';
 import { Colors } from '@/constants/theme';
-import { API_V1_BASE_URL } from '@/constants/api';
+import api from '@/lib/api';
 
 export default function SearchScreen() {
     const [searchQuery, setSearchQuery] = useState('');
@@ -41,8 +41,7 @@ export default function SearchScreen() {
             abortControllerRef.current = controller;
 
             setLoading(true);
-            const res = await fetch(`${API_V1_BASE_URL}/listings?search=${encodeURIComponent(query)}`, {
-                credentials: 'include',
+            const res = await api.get(`/listings?search=${encodeURIComponent(query)}`, {
                 signal: controller.signal,
             });
             const data = await res.json();
