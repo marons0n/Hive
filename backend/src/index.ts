@@ -4,6 +4,7 @@ import cors from 'cors';
 import session from 'express-session';
 import connectPgSimple from 'connect-pg-simple';
 import pg from 'pg';
+import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
 import authRoutes from './routes/authRoutes';
@@ -85,6 +86,27 @@ app.use('/api/v1/messages', messageRoutes);
 app.use('/api/v1/conversations', conversationRoutes);
 app.use('/api/v1/favorites', favoriteRoutes);
 app.use('/api/v1/offers', offerRoutes);
+
+// Error handler (must come after routes)
+app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  // Multer errors (file upload)
+  if (err instanceof multer.MulterError) {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      return res.status(413).json({
+        error: 'Uploaded file is too large. Please use a smaller image.',
+        code: err.code,
+      });
+    }
+    return res.status(400).json({ error: err.message, code: err.code });
+  }
+
+  // Body parser "entity too large" errors (JSON/form)
+  if (err?.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'Request body is too large.' });
+  }
+
+  return next(err);
+});
 
 // Health Check
 app.get('/health', async (req, res) => {
