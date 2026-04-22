@@ -140,10 +140,17 @@ export const getRecentlyViewedListings = async (req: Request, res: Response) => 
             userId = mockUser?.id || 1;
         }
 
+        const page = parseInt(req.query.page as string) || 0;
+        const size = parseInt(req.query.size as string) || 10;
+
+        const totalElements = await prisma.recentViewed.count({ where: { userId } });
+        const totalPages = Math.ceil(totalElements / size);
+
         const recentlyViewed = await prisma.recentViewed.findMany({
             where: { userId },
             orderBy: { clickedOn: 'desc' },
-            take: 10,
+            skip: page * size,
+            take: size,
             include: {
                 listing: {
                     include: {
@@ -157,7 +164,6 @@ export const getRecentlyViewedListings = async (req: Request, res: Response) => 
 
         const formattedListings = recentlyViewed.map(rv => {
             const listing = rv.listing;
-            const thumbnail = listing.listingImages[0]?.thumbnailUrl || listing.listingImages[0]?.imageUrl || null;
             return {
                 id: listing.id,
                 title: listing.title,
@@ -172,7 +178,12 @@ export const getRecentlyViewedListings = async (req: Request, res: Response) => 
             };
         });
 
-        res.status(200).json({ listings: formattedListings });
+        res.status(200).json({
+            content: formattedListings,
+            totalElements,
+            totalPages,
+            currentPage: page
+        });
     } catch (error) {
         console.error('Error fetching recently viewed listings:', error);
         res.status(500).json({ error: 'Internal server error' });
@@ -601,6 +612,28 @@ export const getListingDetails = async (req: Request, res: Response) => {
             where: { id: listingId },
             data: { viewsCount: { increment: 1 } }
         });
+
+        let userId = req.session?.userId;
+        if (!userId) {
+            const mockUser = await prisma.user.findFirst();
+            userId = mockUser?.id || 1;
+        }
+
+        if (userId) {
+            const existingView = await prisma.recentViewed.findFirst({
+                where: { userId, listingId }
+            });
+            if (existingView) {
+                await prisma.recentViewed.update({
+                    where: { id: existingView.id },
+                    data: { clickedOn: new Date() }
+                });
+            } else {
+                await prisma.recentViewed.create({
+                    data: { userId, listingId }
+                });
+            }
+        }
 
         let isFavorited = false;
         if (req.session?.userId) {

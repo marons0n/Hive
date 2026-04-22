@@ -36,6 +36,9 @@ export default function HomeScreen() {
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const [categories, setCategories] = useState<any[]>([]);
   const [recentlyViewed, setRecentlyViewed] = useState<any[]>([]);
+  const [recentlyViewedPage, setRecentlyViewedPage] = useState(0);
+  const [recentlyViewedTotalPages, setRecentlyViewedTotalPages] = useState(1);
+  const [recentlyViewedLoading, setRecentlyViewedLoading] = useState(false);
   const [forYouItems, setForYouItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -48,9 +51,13 @@ export default function HomeScreen() {
       if (catData?.categories) setCategories(catData.categories);
 
       // Fetch Recently Viewed
-      const rvRes = await api.get('/listings/recently-viewed');
+      setRecentlyViewedPage(0);
+      const rvRes = await api.get('/listings/recently-viewed?page=0&size=10');
       const rvData = await rvRes.json();
-      if (rvData?.listings) setRecentlyViewed(rvData.listings);
+      if (rvData?.content) {
+        setRecentlyViewed(rvData.content);
+        setRecentlyViewedTotalPages(rvData.totalPages || 1);
+      }
 
     } catch (err) {
       console.error('Error fetching home data:', err);
@@ -65,6 +72,31 @@ export default function HomeScreen() {
       if (forYouData?.content) setForYouItems(forYouData.content);
     } catch (err) {
       console.error('Error fetching For You listings:', err);
+    }
+  };
+
+  const fetchMoreRecentlyViewed = async () => {
+    if (recentlyViewedLoading || recentlyViewedPage >= recentlyViewedTotalPages - 1) return;
+    
+    setRecentlyViewedLoading(true);
+    try {
+      const nextPage = recentlyViewedPage + 1;
+      const rvRes = await api.get(`/listings/recently-viewed?page=${nextPage}&size=10`);
+      const rvData = await rvRes.json();
+      
+      if (rvData?.content) {
+        setRecentlyViewed(prev => {
+          const existingIds = new Set(prev.map(item => item.id));
+          const newItems = rvData.content.filter((item: any) => !existingIds.has(item.id));
+          return [...prev, ...newItems];
+        });
+        setRecentlyViewedPage(nextPage);
+        setRecentlyViewedTotalPages(rvData.totalPages || 1);
+      }
+    } catch (err) {
+      console.error('Error fetching more recently viewed:', err);
+    } finally {
+      setRecentlyViewedLoading(false);
     }
   };
 
@@ -221,6 +253,8 @@ export default function HomeScreen() {
           keyExtractor={item => item.id.toString()}
           contentContainerStyle={styles.recentList}
           style={{ marginBottom: 24 }}
+          onEndReached={fetchMoreRecentlyViewed}
+          onEndReachedThreshold={0.5}
         />
 
         {/* For You */}
