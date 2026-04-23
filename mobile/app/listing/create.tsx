@@ -153,24 +153,38 @@ export default function CreateListingWizardScreen() {
 
       if (!createRes.ok) {
         const errText = await createRes.text();
-        throw new Error(errText || 'Failed to create listing');
+        throw new Error(
+          `Failed to create listing (${createRes.status}): ${errText || createRes.statusText}`
+        );
       }
 
       const newListing = await createRes.json();
 
       if (images.length > 0) {
         const formData = new FormData();
-        images.forEach((uri, index) => {
-          const filename = uri.split('/').pop() || `image-${index}.jpg`;
-          const match = /\.(\w+)$/.exec(filename);
-          const type = match ? `image/${match[1]}` : 'image/jpeg';
+          if (Platform.OS === 'web') {
+            for (const [index, uri] of images.entries()) {
+              const filename = uri.split('/').pop() || `image-${index}.jpg`;
+              const resp = await fetch(uri);
+              if (!resp.ok) {
+                throw new Error(`Failed to read image ${index + 1} for upload.`);
+              }
+              const blob = await resp.blob();
+              formData.append('files', blob, filename);
+            }
+          } else {
+            images.forEach((uri, index) => {
+              const filename = uri.split('/').pop() || `image-${index}.jpg`;
+              const match = /\.(\w+)$/.exec(filename);
+              const type = match ? `image/${match[1]}` : 'image/jpeg';
 
-          formData.append('files', {
-            uri,
-            name: filename,
-            type,
-          } as any);
-        });
+              formData.append('files', {
+                uri,
+                name: filename,
+                type,
+              } as any);
+            });
+          }
 
         const uploadRes = await fetch(`${apiUrl}/api/v1/listings/${newListing.id}/images`, {
           method: 'POST',
@@ -179,14 +193,38 @@ export default function CreateListingWizardScreen() {
         });
 
         if (!uploadRes.ok) {
-          throw new Error('Listing created, but failed to upload images.');
+          const errText = await uploadRes.text();
+          throw new Error(
+            `Listing created, but image upload failed (${uploadRes.status}): ${errText || uploadRes.statusText}`
+          );
         }
       }
 
-      Alert.alert('Success', 'Listing posted successfully!', [{ text: 'OK', onPress: () => router.back() }]);
+      if (Platform.OS === 'web') {
+        router.back();
+      } else {
+        Alert.alert('Success', 'Listing posted successfully!', [
+          { text: 'OK', onPress: () => router.back() },
+        ]);
+      }
     } catch (e: any) {
       console.error('Error creating listing:', e);
-      Alert.alert('Error', e?.message || 'Failed to post listing. Please try again.');
+
+      let message = e?.message || 'Failed to post listing. Please try again.';
+      // If the server returned JSON, try to extract the "error" field.
+      try {
+        const parsed = JSON.parse(message);
+        if (parsed?.error && typeof parsed.error === 'string') message = parsed.error;
+      } catch {
+        // ignore
+      }
+
+      if (Platform.OS === 'web') {
+        // eslint-disable-next-line no-alert
+        window.alert(message);
+      } else {
+        Alert.alert('Error', message);
+      }
     } finally {
       setIsSubmitting(false);
     }
