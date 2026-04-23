@@ -267,6 +267,12 @@ export default function ListingDetailScreen() {
     const handleOwnerMenu = () => {
         if (!listing?.id) return;
 
+        if (Platform.OS === 'web') {
+            // Alerts are unreliable on web; go straight to edit.
+            handleEditListing();
+            return;
+        }
+
         Alert.alert('Listing options', undefined, [
             { text: 'Edit', onPress: handleEditListing },
             { text: 'Delete', style: 'destructive', onPress: handleDeleteListing },
