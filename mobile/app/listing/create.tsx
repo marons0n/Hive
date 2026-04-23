@@ -162,17 +162,29 @@ export default function CreateListingWizardScreen() {
 
       if (images.length > 0) {
         const formData = new FormData();
-        images.forEach((uri, index) => {
-          const filename = uri.split('/').pop() || `image-${index}.jpg`;
-          const match = /\.(\w+)$/.exec(filename);
-          const type = match ? `image/${match[1]}` : 'image/jpeg';
+          if (Platform.OS === 'web') {
+            for (const [index, uri] of images.entries()) {
+              const filename = uri.split('/').pop() || `image-${index}.jpg`;
+              const resp = await fetch(uri);
+              if (!resp.ok) {
+                throw new Error(`Failed to read image ${index + 1} for upload.`);
+              }
+              const blob = await resp.blob();
+              formData.append('files', blob, filename);
+            }
+          } else {
+            images.forEach((uri, index) => {
+              const filename = uri.split('/').pop() || `image-${index}.jpg`;
+              const match = /\.(\w+)$/.exec(filename);
+              const type = match ? `image/${match[1]}` : 'image/jpeg';
 
-          formData.append('files', {
-            uri,
-            name: filename,
-            type,
-          } as any);
-        });
+              formData.append('files', {
+                uri,
+                name: filename,
+                type,
+              } as any);
+            });
+          }
 
         const uploadRes = await fetch(`${apiUrl}/api/v1/listings/${newListing.id}/images`, {
           method: 'POST',
@@ -189,8 +201,6 @@ export default function CreateListingWizardScreen() {
       }
 
       if (Platform.OS === 'web') {
-        // eslint-disable-next-line no-alert
-        window.alert('Listing posted successfully!');
         router.back();
       } else {
         Alert.alert('Success', 'Listing posted successfully!', [
