@@ -25,10 +25,14 @@ const MAPPING = {
   'tag.fill': 'local-offer',
   'xmark.circle.fill': 'cancel',
   'heart.fill': 'favorite',
+  'heart.slash.fill': 'heart-broken',
   'shippingbox.fill': 'inventory',
   'gearshape.fill': 'settings',
   'info.circle.fill': 'info',
   'plus': 'add',
+  'pencil': 'edit',
+  'checkmark': 'check',
+  'mic.fill': 'mic',
 } as IconMapping;
 
 /**
