@@ -16,6 +16,7 @@ import messageRoutes from './routes/messageRoutes';
 import conversationRoutes from './routes/conversationRoutes';
 import favoriteRoutes from './routes/favoriteRoutes';
 import offerRoutes from './routes/offerRoutes';
+import { ensureDefaultCategories } from './utils/ensureCategories';
 
 export const app = express();
 const PORT = process.env.PORT || 8080;
@@ -136,7 +137,15 @@ if (fs.existsSync(webIndexPath)) {
 
 // Start Server (skip when imported by tests)
 if (process.env.NODE_ENV !== 'test') {
-  app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
-  });
+  (async () => {
+    try {
+      await ensureDefaultCategories();
+    } catch (e) {
+      console.error('[CATEGORIES] Startup seed failed:', e);
+    }
+
+    app.listen(PORT, () => {
+      console.log(`Server running on port ${PORT}`);
+    });
+  })();
 }
