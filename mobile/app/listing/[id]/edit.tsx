@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -13,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import Toast from 'react-native-toast-message';
 
 import { Colors } from '@/constants/theme';
 import { Typography } from '@/constants/typography';
@@ -97,7 +97,7 @@ export default function EditListingScreen() {
         setCategories(list);
       } catch (e: any) {
         console.error('Error loading listing for edit:', e);
-        Alert.alert('Error', e?.message || 'Failed to load listing.');
+        Toast.show({ type: 'error', text1: 'Error', text2: e?.message || 'Failed to load listing.' });
       } finally {
         setLoading(false);
       }
@@ -111,7 +111,7 @@ export default function EditListingScreen() {
       const exists = prev.includes(id);
       if (exists) return prev.filter((c) => c !== id);
       if (prev.length >= 3) {
-        Alert.alert('Limit reached', 'You can select up to 3 categories.');
+        Toast.show({ type: 'info', text1: 'Limit reached', text2: 'You can select up to 3 categories.' });
         return prev;
       }
       return [...prev, id];
@@ -151,10 +151,11 @@ export default function EditListingScreen() {
         throw new Error(text || 'Failed to save listing');
       }
 
-      Alert.alert('Saved', 'Your changes have been saved.', [{ text: 'OK', onPress: () => router.back() }]);
+      Toast.show({ type: 'success', text1: 'Saved', text2: 'Your changes have been saved.' });
+      router.back();
     } catch (e: any) {
       console.error('Error saving listing:', e);
-      Alert.alert('Error', e?.message || 'Failed to save listing.');
+      Toast.show({ type: 'error', text1: 'Error', text2: e?.message || 'Failed to save listing.' });
     } finally {
       setSaving(false);
     }

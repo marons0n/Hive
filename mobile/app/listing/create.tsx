@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
+import Toast from 'react-native-toast-message';
 
 import { Colors } from '@/constants/theme';
 import { Typography } from '@/constants/typography';
@@ -128,7 +129,7 @@ export default function CreateListingWizardScreen() {
 
   const createListing = async () => {
     if (!title.trim() || !description.trim() || !price.trim() || !listingType) {
-      Alert.alert('Missing fields', 'Please fill out all required fields.');
+      Toast.show({ type: 'error', text1: 'Missing fields', text2: 'Please fill out all required fields.' });
       return;
     }
 
@@ -203,9 +204,8 @@ export default function CreateListingWizardScreen() {
       if (Platform.OS === 'web') {
         router.back();
       } else {
-        Alert.alert('Success', 'Listing posted successfully!', [
-          { text: 'OK', onPress: () => router.back() },
-        ]);
+        Toast.show({ type: 'success', text1: 'Success', text2: 'Listing posted successfully!' });
+        router.back();
       }
     } catch (e: any) {
       console.error('Error creating listing:', e);
@@ -223,7 +223,7 @@ export default function CreateListingWizardScreen() {
         // eslint-disable-next-line no-alert
         window.alert(message);
       } else {
-        Alert.alert('Error', message);
+        Toast.show({ type: 'error', text1: 'Error', text2: message });
       }
     } finally {
       setIsSubmitting(false);

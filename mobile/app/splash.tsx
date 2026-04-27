@@ -21,6 +21,7 @@ import {
   CodeField,
   Cursor,
 } from 'react-native-confirmation-code-field';
+import Toast from 'react-native-toast-message';
 import { API_ORIGIN } from "@/constants/api";
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 
@@ -782,7 +783,7 @@ function ForgotPasswordSheet({
                         return;
                     }
 
-                    Alert.alert("Success", "Password reset successfully. Please log in.");
+                    Toast.show({ type: 'success', text1: 'Success', text2: 'Password reset successfully. Please log in.' });
                     onClose();
                 } catch (err) {
                     setErrors({ confirmPassword: "Network error. Try again." });
