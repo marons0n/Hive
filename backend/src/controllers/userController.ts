@@ -247,3 +247,43 @@ export const getUserListings = async (req: Request, res: Response) => {
         return res.status(500).json({ error: 'Internal server error' });
     }
 };
+
+export const searchUsers = async (req: Request, res: Response) => {
+    try {
+        const userId = requireAuth(req);
+        if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+
+        const query = (req.query.q as string) || '';
+        if (!query || query.trim().length === 0) {
+            return res.status(200).json({ content: [] });
+        }
+
+        const users = await prisma.user.findMany({
+            where: {
+                OR: [
+                    { firstName: { contains: query, mode: 'insensitive' } },
+                    { lastName: { contains: query, mode: 'insensitive' } },
+                ],
+                NOT: { id: userId },
+            },
+            take: 20,
+            select: {
+                id: true,
+                firstName: true,
+                lastName: true,
+                profilePictureUrl: true,
+            },
+        });
+
+        const content = users.map((u) => ({
+            id: u.id,
+            name: `${u.firstName} ${u.lastName}`.trim(),
+            profilePicture: u.profilePictureUrl,
+        }));
+
+        return res.status(200).json({ content });
+    } catch (error) {
+        console.error('Error searching users:', error);
+        return res.status(500).json({ error: 'Internal server error' });
+    }
+};
