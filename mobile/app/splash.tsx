@@ -961,7 +961,7 @@ export default function SplashScreen() {
                 ]}
             >
                 <Image
-                    source={require("@/assets/images/primary-black.png")}
+                    source={require("@/assets/images/primary-black-2x.png")}
                     style={styles.logo}
                     resizeMode="contain"
                 />
