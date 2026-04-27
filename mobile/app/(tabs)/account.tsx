@@ -102,15 +102,18 @@ const styles = StyleSheet.create({
         backgroundColor: Colors.light.background,
     },
     header: {
-        //backgroundColor: '#EFEFEF',
-        //backgroundColor: Colors.light.amber,
-
+        backgroundColor: '#fff',
+        borderWidth: 1,
+        borderColor: '#000',
+        borderRadius: 16,
         flexDirection: 'row',
         paddingHorizontal: 24,
-        paddingVertical: 36,
+        paddingVertical: 24,
+        marginHorizontal: 16,
+        marginBottom: 16,
         alignItems: 'center',
         justifyContent: 'space-between',
-        marginTop: Platform.OS === 'android' ? 24 : 0, // Fallback for android status bar if not handled by safe area
+        marginTop: Platform.OS === 'android' ? 24 : 16,
     },
     headerTextContainer: {
         flex: 1,

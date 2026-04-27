@@ -19,7 +19,7 @@ export default function AccountDetailScreen() {
 
     // Determine whether we are viewing 'me' or another specific user.
     // If no userId is passed, default to 'me'
-    const isMe = !userId;
+    const isMe = !userId || (globalUser && String(userId) === String(globalUser.id));
     const targetUserId = isMe ? 'me' : userId;
 
     const [isEditMode, setIsEditMode] = useState(false);
@@ -27,6 +27,25 @@ export default function AccountDetailScreen() {
     const [profileImage, setProfileImage] = useState<string | null>(null);
     const [user, setUser] = useState<any>(null);
     const [loading, setLoading] = useState(true);
+    const [userListings, setUserListings] = useState<any[]>([]);
+
+    const fetchUserListings = async (uId: string | number) => {
+        try {
+            const res = await fetch(`${API_BASE_URL}/api/v1/listings?userId=${uId}`, { credentials: 'include' });
+            if (res.ok) {
+                const data = await res.json();
+                setUserListings(data.content || []);
+            }
+        } catch (e) {
+            console.error('Error fetching user listings:', e);
+        }
+    };
+
+    useEffect(() => {
+        if (user?.id) {
+            fetchUserListings(user.id);
+        }
+    }, [user?.id]);
 
     useEffect(() => {
         if (isMe && globalUser) {
@@ -94,7 +113,7 @@ export default function AccountDetailScreen() {
 
     const handleMessageUser = async () => {
         if (!targetUserId || targetUserId === 'me') return;
-        
+
         try {
             setLoading(true);
             const res = await fetch(`${API_BASE_URL}/api/v1/conversations`, {
@@ -170,29 +189,29 @@ export default function AccountDetailScreen() {
                 <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
                     <IconSymbol name="chevron.left" size={28} color="#000" />
                 </TouchableOpacity>
-            </View>
-
-            <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
 
                 {/* Toggle Buttons / Action Buttons */}
                 {isMe && (
-                    <View style={styles.toggleContainer}>
+                    <View style={styles.headerToggleContainer}>
                         <TouchableOpacity
-                            style={[styles.toggleButton, !isEditMode && styles.toggleButtonActive]}
+                            style={[styles.headerToggleButton, !isEditMode && styles.headerToggleButtonActive]}
                             onPress={() => toggleMode(false)}
                             activeOpacity={0.8}
                         >
-                            <Text style={[styles.toggleText, !isEditMode && styles.toggleTextActive]}>View Profile</Text>
+                            <Text style={[styles.headerToggleText, !isEditMode && styles.headerToggleTextActive]}>View</Text>
                         </TouchableOpacity>
                         <TouchableOpacity
-                            style={[styles.toggleButton, isEditMode && styles.toggleButtonActive]}
+                            style={[styles.headerToggleButton, isEditMode && styles.headerToggleButtonActive]}
                             onPress={() => toggleMode(true)}
                             activeOpacity={0.8}
                         >
-                            <Text style={[styles.toggleText, isEditMode && styles.toggleTextActive]}>Edit Profile</Text>
+                            <Text style={[styles.headerToggleText, isEditMode && styles.headerToggleTextActive]}>Edit</Text>
                         </TouchableOpacity>
                     </View>
                 )}
+            </View>
+
+            <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
 
                 {/* Main Profile Card */}
                 <View style={[styles.mainCard, isEditMode ? styles.editBorder : styles.viewBg]}>
@@ -202,11 +221,13 @@ export default function AccountDetailScreen() {
                         onPress={handleProfilePicEdit}
                         activeOpacity={isEditMode && isMe ? 0.8 : 1}
                     >
-                        <View style={[styles.avatarContainer, isEditMode && styles.editBorderAvatar]}>
-                            <Image
-                                source={profileImage ? { uri: profileImage } : require('@/assets/images/user.png')}
-                                style={styles.avatarImage}
-                            />
+                        <View style={styles.avatarRing}>
+                            <View style={[styles.avatarContainer, isEditMode && styles.editBorderAvatar]}>
+                                <Image
+                                    source={profileImage ? { uri: profileImage } : require('@/assets/images/user.png')}
+                                    style={styles.avatarImage}
+                                />
+                            </View>
                         </View>
                     </TouchableOpacity>
                 </View>
@@ -272,11 +293,31 @@ export default function AccountDetailScreen() {
 
                     <View style={[styles.halfCard, isEditMode ? styles.editBorder : styles.viewBg]}>
                         <Text style={styles.sectionTitle}>{isMe ? 'My Listings' : 'Listings'}</Text>
-                        <View style={styles.listingsPlaceholder}>
-                            {/* <View style={[styles.listingCircle, styles.circle1]} />
-                            <View style={[styles.listingCircle, styles.circle2]} />
-                            <View style={[styles.listingCircle, styles.circle3]} /> */}
-                        </View>
+                        <TouchableOpacity
+                            style={styles.listingsPlaceholder}
+                            onPress={() => router.push({
+                                pathname: '/account/listings',
+                                params: { userId: user?.id, userName: isMe ? 'My' : `${user?.firstName}'s` }
+                            })}
+                            activeOpacity={0.8}
+                        >
+                            {userListings.length > 0 ? (
+                                userListings.slice(0, 3).map((listing, index) => {
+                                    const imageUri = listing.images?.[0]?.thumbnailUrl || listing.images?.[0]?.imageUrl;
+                                    return (
+                                        <View key={listing.id} style={[styles.listingCircle, index === 0 ? styles.circle1 : index === 1 ? styles.circle2 : styles.circle3]}>
+                                            {imageUri ? (
+                                                <Image source={{ uri: imageUri }} style={styles.avatarImage} />
+                                            ) : (
+                                                <View style={{ width: '100%', height: '100%', backgroundColor: '#D9D9D9' }} />
+                                            )}
+                                        </View>
+                                    );
+                                })
+                            ) : (
+                                <Text style={{ color: '#888', fontSize: 13, marginTop: 10 }}>No listings yet</Text>
+                            )}
+                        </TouchableOpacity>
                     </View>
                 </View>
             </ScrollView>
@@ -298,35 +339,37 @@ const styles = StyleSheet.create({
     backButton: {
         padding: 8,
         marginLeft: -16,
+        marginRight: 8,
     },
     scrollContent: {
         padding: 24,
         paddingBottom: 40,
     },
-    toggleContainer: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        marginBottom: 24,
-        gap: 16,
-    },
-    toggleButton: {
+    headerToggleContainer: {
         flex: 1,
-        paddingVertical: 10,
+        flexDirection: 'row',
+        justifyContent: 'center',
+        gap: 12,
+    },
+    headerToggleButton: {
+        flex: 1,
+        maxWidth: 200,
+        paddingVertical: 12,
         alignItems: 'center',
         borderWidth: 1,
         borderColor: '#F4B400',
-        borderRadius: 24,
+        borderRadius: 22,
         backgroundColor: '#fff',
     },
-    toggleButtonActive: {
+    headerToggleButtonActive: {
         backgroundColor: '#F4B400',
     },
-    toggleText: {
+    headerToggleText: {
         fontSize: 15,
         fontWeight: '600',
         color: '#F4B400',
     },
-    toggleTextActive: {
+    headerToggleTextActive: {
         color: '#fff',
     },
     mainCard: {
@@ -338,7 +381,8 @@ const styles = StyleSheet.create({
         borderColor: 'transparent',
     },
     viewBg: {
-        backgroundColor: '#EAEAEA',
+        backgroundColor: '#ffffffff',
+        borderColor: '#000000ff',
     },
     editBorder: {
         backgroundColor: '#fff',
@@ -351,13 +395,14 @@ const styles = StyleSheet.create({
     },
     messageButtonContainer: {
         marginBottom: 20,
-        alignItems: 'center',
+        width: '100%',
     },
     profileMessageButton: {
         backgroundColor: '#F4B400',
-        paddingVertical: 12,
-        paddingHorizontal: 32,
+        paddingVertical: 14,
         borderRadius: 24,
+        alignItems: 'center',
+        width: '100%',
     },
     profileMessageButtonText: {
         fontSize: 16,
@@ -369,6 +414,15 @@ const styles = StyleSheet.create({
         fontWeight: '600',
         marginBottom: 24,
         color: '#222',
+    },
+    avatarRing: {
+        width: 112,
+        height: 112,
+        borderRadius: 56,
+        borderWidth: 2,
+        borderColor: '#F4B400',
+        justifyContent: 'center',
+        alignItems: 'center',
     },
     avatarContainer: {
         width: 100,
@@ -442,9 +496,12 @@ const styles = StyleSheet.create({
         width: 48,
         height: 48,
         borderRadius: 24,
-        backgroundColor: '#c4c4c4',
+        backgroundColor: '#ffffffff',
         position: 'absolute',
-        opacity: 0.8,
+        opacity: 0.9,
+        borderWidth: 2,
+        borderColor: '#fff',
+        overflow: 'hidden',
     },
     circle1: {
         left: 0,
