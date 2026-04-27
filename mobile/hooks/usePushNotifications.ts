@@ -7,11 +7,13 @@ import { router } from 'expo-router';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
-    shouldShowAlert: true,
+    shouldShowAlert: false,
     shouldPlaySound: true,
     shouldSetBadge: true,
   }),
 });
+
+import Toast from 'react-native-toast-message';
 
 export interface PushNotificationState {
   expoPushToken?: Notifications.ExpoPushToken;
@@ -29,6 +31,21 @@ export const usePushNotifications = (): PushNotificationState => {
 
     notificationListener.current = Notifications.addNotificationReceivedListener((notification) => {
       setNotification(notification);
+      
+      Toast.show({
+        type: 'info',
+        text1: notification.request.content.title || 'New Notification',
+        text2: notification.request.content.body || '',
+        position: 'top',
+        visibilityTime: 4000,
+        onPress: () => {
+          const url = notification.request.content.data?.url;
+          if (url && typeof url === 'string') {
+            router.push(url as any);
+          }
+          Toast.hide();
+        }
+      });
     });
 
     responseListener.current = Notifications.addNotificationResponseReceivedListener((response) => {

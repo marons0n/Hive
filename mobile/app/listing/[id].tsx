@@ -14,6 +14,8 @@ import {
     Alert,
 } from 'react-native';
 import { useLocalSearchParams, useRouter, Stack, useFocusEffect } from 'expo-router';
+import Toast from 'react-native-toast-message';
+import { Menu, Divider } from 'react-native-paper';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
@@ -88,6 +90,7 @@ export default function ListingDetailScreen() {
     const [loading, setLoading] = useState(true);
     const [startingChat, setStartingChat] = useState(false);
     const [isFavorited, setIsFavorited] = useState(false);
+    const [ownerMenuVisible, setOwnerMenuVisible] = useState(false);
 
     const [activeImageIndex, setActiveImageIndex] = useState(0);
     const carouselRef = useRef<ScrollView | null>(null);
@@ -264,20 +267,17 @@ export default function ListingDetailScreen() {
         router.push({ pathname: '/listing/[id]/edit', params: { id: String(listing.id) } } as any);
     };
 
-    const handleOwnerMenu = () => {
-        if (!listing?.id) return;
+    const openOwnerMenu = () => setOwnerMenuVisible(true);
+    const closeOwnerMenu = () => setOwnerMenuVisible(false);
 
-        if (Platform.OS === 'web') {
-            // Alerts are unreliable on web; go straight to edit.
-            handleEditListing();
-            return;
-        }
+    const onEditPress = () => {
+        closeOwnerMenu();
+        handleEditListing();
+    };
 
-        Alert.alert('Listing options', undefined, [
-            { text: 'Edit', onPress: handleEditListing },
-            { text: 'Delete', style: 'destructive', onPress: handleDeleteListing },
-            { text: 'Cancel', style: 'cancel' },
-        ]);
+    const onDeletePress = () => {
+        closeOwnerMenu();
+        handleDeleteListing();
     };
 
     const deleteListing = async () => {
@@ -293,17 +293,11 @@ export default function ListingDetailScreen() {
                 throw new Error(text || 'Failed to delete listing');
             }
 
-            Alert.alert('Deleted', 'Your listing has been deleted.', [
-                {
-                    text: 'OK',
-                    onPress: () => {
-                        router.replace('/(tabs)/selling');
-                    },
-                },
-            ]);
+            Toast.show({ type: 'success', text1: 'Deleted', text2: 'Your listing has been deleted.' });
+            router.replace('/(tabs)/selling');
         } catch (e: any) {
             console.error('Error deleting listing:', e);
-            Alert.alert('Error', e?.message || 'Failed to delete listing. Please try again.');
+            Toast.show({ type: 'error', text1: 'Error', text2: e?.message || 'Failed to delete listing. Please try again.' });
         }
     };
 
@@ -424,14 +418,25 @@ export default function ListingDetailScreen() {
 
                         <View style={styles.floatingHeaderRight}>
                             {isOwner ? (
-                                <TouchableOpacity
-                                    onPress={handleOwnerMenu}
-                                    activeOpacity={0.85}
-                                    style={[styles.floatingIconButton, { backgroundColor: palette.surface }]}
-                                    accessibilityLabel="Edit or delete listing"
+                                <Menu
+                                    visible={ownerMenuVisible}
+                                    onDismiss={closeOwnerMenu}
+                                    contentStyle={{ backgroundColor: '#fff', borderRadius: 16 }}
+                                    anchor={
+                                        <TouchableOpacity
+                                            onPress={openOwnerMenu}
+                                            activeOpacity={0.85}
+                                            style={[styles.floatingIconButton, { backgroundColor: palette.surface }]}
+                                            accessibilityLabel="Edit or delete listing"
+                                        >
+                                            <IconSymbol name="pencil" size={22} color={palette.amber} />
+                                        </TouchableOpacity>
+                                    }
                                 >
-                                    <IconSymbol name="pencil" size={22} color={palette.amber} />
-                                </TouchableOpacity>
+                                    <Menu.Item onPress={onEditPress} title="Edit" titleStyle={{ fontSize: 18, fontWeight: '700', color: '#000' }} />
+                                    <Divider />
+                                    <Menu.Item onPress={onDeletePress} title="Delete" titleStyle={{ fontSize: 18, fontWeight: '700', color: '#d32f2f' }} />
+                                </Menu>
                             ) : (
                                 <TouchableOpacity
                                     onPress={handleToggleFavorite}
