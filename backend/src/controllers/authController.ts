@@ -304,11 +304,15 @@ export const login = async (req: Request, res: Response) => {
             return res.status(401).json({ error: 'Invalid credentials' });
         }
 
-        // Update last login
-        await prisma.user.update({
-            where: { id: user.id },
-            data: { lastLogin: new Date() },
-        });
+        // Update last login (non-critical; don't block login if this fails)
+        try {
+            await prisma.user.update({
+                where: { id: user.id },
+                data: { lastLogin: new Date() },
+            });
+        } catch (e) {
+            console.warn('[LOGIN] Failed to update lastLogin:', e);
+        }
 
         if (!req.session) {
             return res.status(500).json({ error: 'Session middleware not available' });
@@ -319,7 +323,7 @@ export const login = async (req: Request, res: Response) => {
         req.session.regenerate((regenErr) => {
             if (regenErr) {
                 console.error('Session regenerate error:', regenErr);
-                return res.status(500).json({ error: 'Internal server error' });
+                return res.status(500).json({ error: 'Session error (regenerate failed)' });
             }
 
             (req.session as any).userId = user.id;
@@ -327,7 +331,7 @@ export const login = async (req: Request, res: Response) => {
             req.session.save((saveErr) => {
                 if (saveErr) {
                     console.error('Session save error:', saveErr);
-                    return res.status(500).json({ error: 'Internal server error' });
+                    return res.status(500).json({ error: 'Session error (save failed)' });
                 }
 
                 return res.status(200).json({

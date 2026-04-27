@@ -4,6 +4,7 @@ import cors from 'cors';
 import session from 'express-session';
 import connectPgSimple from 'connect-pg-simple';
 import pg from 'pg';
+import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
 import authRoutes from './routes/authRoutes';
@@ -15,6 +16,7 @@ import messageRoutes from './routes/messageRoutes';
 import conversationRoutes from './routes/conversationRoutes';
 import favoriteRoutes from './routes/favoriteRoutes';
 import offerRoutes from './routes/offerRoutes';
+import { ensureDefaultCategories } from './utils/ensureCategories';
 
 export const app = express();
 const PORT = process.env.PORT || 8080;
@@ -86,6 +88,27 @@ app.use('/api/v1/conversations', conversationRoutes);
 app.use('/api/v1/favorites', favoriteRoutes);
 app.use('/api/v1/offers', offerRoutes);
 
+// Error handler (must come after routes)
+app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  // Multer errors (file upload)
+  if (err instanceof multer.MulterError) {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      return res.status(413).json({
+        error: 'Uploaded file is too large. Please use a smaller image.',
+        code: err.code,
+      });
+    }
+    return res.status(400).json({ error: err.message, code: err.code });
+  }
+
+  // Body parser "entity too large" errors (JSON/form)
+  if (err?.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'Request body is too large.' });
+  }
+
+  return next(err);
+});
+
 // Health Check
 app.get('/health', async (req, res) => {
   try {
@@ -114,7 +137,15 @@ if (fs.existsSync(webIndexPath)) {
 
 // Start Server (skip when imported by tests)
 if (process.env.NODE_ENV !== 'test') {
-  app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
-  });
+  (async () => {
+    try {
+      await ensureDefaultCategories();
+    } catch (e) {
+      console.error('[CATEGORIES] Startup seed failed:', e);
+    }
+
+    app.listen(PORT, () => {
+      console.log(`Server running on port ${PORT}`);
+    });
+  })();
 }

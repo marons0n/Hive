@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { StyleSheet, View, Text, TextInput, TouchableOpacity, ScrollView, SafeAreaView, Image, Alert, ActivityIndicator } from 'react-native';
+import { StyleSheet, View, Text, TextInput, TouchableOpacity, ScrollView, SafeAreaView, Image, Alert, ActivityIndicator, Platform } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import * as ImagePicker from 'expo-image-picker';
@@ -50,17 +50,30 @@ export default function CreateProductScreen() {
             // 2. Upload images if any
             if (images.length > 0) {
                 const formData = new FormData();
-                images.forEach((uri, index) => {
-                    const filename = uri.split('/').pop() || `image-${index}.jpg`;
-                    const match = /\.(\w+)$/.exec(filename);
-                    const type = match ? `image/${match[1]}` : 'image/jpeg';
-                    
-                    formData.append('files', {
-                        uri,
-                        name: filename,
-                        type,
-                    } as any);
-                });
+
+                if (Platform.OS === 'web') {
+                    for (const [index, uri] of images.entries()) {
+                        const filename = uri.split('/').pop() || `image-${index}.jpg`;
+                        const resp = await fetch(uri);
+                        if (!resp.ok) {
+                            throw new Error(`Failed to read image ${index + 1} for upload.`);
+                        }
+                        const blob = await resp.blob();
+                        formData.append('files', blob, filename);
+                    }
+                } else {
+                    images.forEach((uri, index) => {
+                        const filename = uri.split('/').pop() || `image-${index}.jpg`;
+                        const match = /\.(\w+)$/.exec(filename);
+                        const type = match ? `image/${match[1]}` : 'image/jpeg';
+
+                        formData.append('files', {
+                            uri,
+                            name: filename,
+                            type,
+                        } as any);
+                    });
+                }
 
                 const uploadRes = await fetch(`${apiUrl}/api/v1/listings/${newListing.id}/images`, {
                     method: 'POST',
