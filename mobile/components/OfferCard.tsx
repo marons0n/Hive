@@ -13,9 +13,10 @@ type OfferCardProps = {
   messageType: string;
   content: string;
   isMe: boolean;
+  isCompact?: boolean;
 };
 
-export function OfferCard({ offerId, messageType, content, isMe }: OfferCardProps) {
+export function OfferCard({ offerId, messageType, content, isMe, isCompact }: OfferCardProps) {
   const { user } = useUser();
   const [offer, setOffer] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -45,15 +46,25 @@ export function OfferCard({ offerId, messageType, content, isMe }: OfferCardProp
   };
 
   useEffect(() => {
+    if (isCompact) return;
     fetchOffer();
     const interval = setInterval(fetchOffer, 5000); // Poll every 5s while in view
     return () => clearInterval(interval);
-  }, [offerId]);
+  }, [offerId, isCompact]);
 
   if (!offerId) {
     return (
       <View style={[styles.container, isMe ? styles.alignRight : styles.alignLeft]}>
         <ThemedText style={{ color: palette.text }}>{content}</ThemedText>
+      </View>
+    );
+  }
+
+  if (isCompact) {
+    return (
+      <View style={[styles.compactContainer, isMe ? styles.alignRight : styles.alignLeft]}>
+         <IconSymbol name="bag.fill" size={14} color={palette.icon} style={{ marginRight: 6 }} />
+         <ThemedText style={{ color: palette.text, fontSize: 13, fontWeight: '500' }}>{content}</ThemedText>
       </View>
     );
   }
@@ -234,6 +245,18 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     shadowRadius: 5,
     elevation: 2,
+  },
+  compactContainer: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#e5e5e5',
+    backgroundColor: '#f9f9f9',
+    marginVertical: 4,
+    maxWidth: '75%',
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   alignLeft: {
     alignSelf: 'flex-start',

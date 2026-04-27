@@ -131,6 +131,16 @@ export default function ChatDetailScreen() {
     return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   };
 
+  const latestOfferMessageIds = useMemo(() => {
+    const map = new Map<number, number>();
+    messages.forEach((msg) => {
+      if (msg.offerId) {
+        map.set(msg.offerId, msg.id);
+      }
+    });
+    return map;
+  }, [messages]);
+
   return (
     <SafeAreaView style={[styles.container, { backgroundColor }]} edges={['top', 'bottom']}>
       <Stack.Screen options={{ headerShown: false }} />
@@ -199,6 +209,7 @@ export default function ChatDetailScreen() {
                       messageType={msg.type} 
                       content={msg.content} 
                       isMe={isMe} 
+                      isCompact={msg.offerId ? latestOfferMessageIds.get(msg.offerId) !== msg.id : false}
                     />
                   ) : (
                     <View
