@@ -75,7 +75,7 @@ export default function ChatListScreen() {
     <SafeAreaView style={[styles.container, { backgroundColor }]} edges={['top']}>
       <View style={styles.header}>
         <Text style={styles.pageTitle}>Messages</Text>
-        <TouchableOpacity style={styles.plusButton} activeOpacity={0.8}>
+        <TouchableOpacity style={styles.plusButton} activeOpacity={0.8} onPress={() => router.push('/chat/search')}>
           <IconSymbol name="plus" size={24} color="#ffffff" />
         </TouchableOpacity>
       </View>
